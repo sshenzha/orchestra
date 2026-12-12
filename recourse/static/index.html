@@ -388,6 +388,38 @@
 
   @media (prefers-reduced-motion: reduce) { body::after, .st.waiting::before, .st.running::before { animation: none; } }
   @media (max-width: 900px) { .top { margin: 8px; border-radius: 22px; } .ph { font-size: 42px; } h1 { font-size: 28px; } .rail { padding: 10px; } }
+
+  /* ===== Wave panels (from the personal site): gradient + flowing white contour lines + grain, white cards floating on top ===== */
+  :root { --waves: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27600%27 height=%2728%27%3E%3Cpath d=%27M0 14 C50 5 100 5 150 14 S250 23 300 14 S400 5 450 14 S550 23 600 14%27 fill=%27none%27 stroke=%27white%27 stroke-opacity=%27.34%27 stroke-width=%271%27/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27840%27 height=%2746%27%3E%3Cpath d=%27M0 23 C70 10 140 10 210 23 S350 36 420 23 S560 10 630 23 S770 36 840 23%27 fill=%27none%27 stroke=%27white%27 stroke-opacity=%27.18%27 stroke-width=%271%27/%3E%3C/svg%3E"); --grain: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.9%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url%28%23n%29%27/%3E%3C/svg%3E"); }
+  .page .wrap { position: relative; isolation: isolate; padding-top: 92px; }
+  .page .wrap::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 24px; height: 330px; border-radius: 34px;
+      background-image: var(--grain), var(--waves), var(--panel); background-size: 160px 160px, 600px 28px, 840px 46px, 100% 100%;
+      animation: drift 40s linear infinite; box-shadow: 0 30px 60px -30px rgba(20, 30, 10, .35); }
+  @keyframes drift { to { background-position: 0 0, -600px 0, 840px 0, 0 0; } }
+  #v-cases { --panel: linear-gradient(180deg, #CBD5DE 0%, #A9B79A 28%, #6E8250 58%, #3E5128 82%, #24301A 100%); }
+  #v-tasks { --panel: linear-gradient(172deg, #3D3A5E 0%, #6A4C64 38%, #C88A4E 74%, #A8462E 100%); }
+  .page .ph { color: #fff; background: none; -webkit-text-fill-color: #fff; padding-left: 36px; text-shadow: 0 1px 24px rgba(0, 0, 0, .12); }
+  .page .ph-row { padding-right: 28px; }
+  .page .lede { color: rgba(255, 255, 255, .82); padding-left: 36px; max-width: 60ch; }
+  .page .lede b { color: #fff; }
+  .page .ph-row .seg { background: rgba(255, 255, 255, .18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .page .ph-row .seg button { color: rgba(255, 255, 255, .85); }
+  .page .ph-row .seg button[aria-pressed="true"] { background: #fff; color: var(--text); }
+  #cases, #tasks-open { position: relative; margin: 92px 28px 0; }
+  #cases .rows, #tasks-open .task:first-child { margin-top: 0; }
+  .page .empty { background: rgba(255, 255, 255, .92); border: 0; box-shadow: var(--shadow); }
+
+  /* case view: the status card becomes a small wave panel */
+  .rail > .block:first-child { color: #fff; border: 0; background-image: var(--grain), var(--waves),
+      linear-gradient(160deg, #3D3A5E 0%, #6A4C64 50%, #B4692F 100%);
+      background-size: 160px 160px, 600px 28px, 840px 46px, 100% 100%; animation: drift 40s linear infinite; }
+  .rail > .block:first-child .status, .rail > .block:first-child .status span, .rail > .block:first-child .sub b { color: #fff; text-shadow: none; }
+  .rail > .block:first-child .status time, .rail > .block:first-child .sub, .rail > .block:first-child .stages li { color: rgba(255, 255, 255, .78); }
+  .rail > .block:first-child .stages li i { background: rgba(255, 255, 255, .25); }
+  .rail > .block:first-child .stages li.done i { background: rgba(255, 255, 255, .6); }
+  .rail > .block:first-child .stages li.now i, .rail > .block:first-child .stages li.wait i { background: #fff; }
+  @media (prefers-reduced-motion: reduce) { .page .wrap::before, .rail > .block:first-child { animation: none; } }
+  @media (max-width: 900px) { .page .ph, .page .lede { padding-left: 20px; } #cases, #tasks-open { margin: 60px 12px 0; } }
 </style>
 </head>
 <body>
