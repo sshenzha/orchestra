@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import secrets
 from contextlib import asynccontextmanager
 
@@ -60,6 +61,12 @@ class StartCase(BaseModel):
 
 class Decision(BaseModel):
     decision: str = "approve"  # approve | reject
+    by: str = "dashboard"
+    note: str = ""
+
+
+class Note(BaseModel):
+    text: str
     by: str = "dashboard"
 
 
@@ -147,11 +154,96 @@ async def events(case_id: str):
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/api/cases")
+async def list_cases():
+    """Every case in memory, newest first, with the facts the case list and the task board need."""
+    timeout = state["settings"].approval_timeout_s
+    return [case_facts(c, timeout) for c in reversed(state["runner"].cases.values())]
+
+
 @app.post("/api/cases/{case_id}/decision")
 async def decide(case_id: str, body: Decision):
-    if not state["runner"].approve(case_id, body.decision, body.by):
+    runner = state["runner"]
+    case = runner.cases.get(case_id)
+    if not case or not case.decision or case.decision.done():
         raise HTTPException(409, "nothing is waiting for approval on this case")
+    if body.note.strip():
+        case.events.emit("note_added", by=body.by, text=body.note.strip()[:1000])
+    runner.approve(case_id, body.decision, body.by)
     return {"ok": True}
+
+
+@app.post("/api/cases/{case_id}/note")
+async def add_note(case_id: str, body: Note):
+    """Details an approver adds to a case without deciding yet; kept in the case log."""
+    case = state["runner"].cases.get(case_id)
+    if not case:
+        raise HTTPException(404, "no such case")
+    if not body.text.strip():
+        raise HTTPException(422, "empty note")
+    case.events.emit("note_added", by=body.by, text=body.text.strip()[:1000])
+    return {"ok": True}
+
+
+def case_facts(case, approval_timeout_s: float) -> dict:
+    """Read a case's own event log into one row: what was found, what is waiting, and on whom."""
+    f = {"id": case.id, "code": case.complaint_code, "trigger": case.trigger, "status": case.status,
+         "started_at": None, "title": "", "category": "", "stage": "trace", "lead": None, "claim": None,
+         "approval": None, "decision": None, "calls": 0, "cleared": 0, "tickets": [], "notices": 0,
+         "notes": [], "closing": "", "error": "", "approval_timeout_s": approval_timeout_s}
+    customers = 0
+    for ev in list(case.events.history):
+        kind = ev["kind"]
+        if kind == "case_started":
+            f["started_at"] = ev["at"]
+        elif kind == "classified":
+            f["category"] = ev.get("label", "")
+        elif kind == "trace_hop" and ev.get("label") == "Complaint" and not f["title"]:
+            f["title"] = ev.get("detail", "")
+        elif kind == "radius":
+            customers = next((int(str(s["value"]).replace(",", "")) for s in ev.get("stats") or []
+                              if str(s.get("label", "")).lower() in ("customer", "customers")
+                              and str(s.get("value", "")).replace(",", "").isdigit()), 0)
+        elif kind == "suspects":
+            ss = ev.get("suspects") or []
+            called = [s for s in ss if s["decision"] in ("contact", "contain")]
+            hauliers = re.search(r"(\d+) other hauliers", ev.get("message") or "")
+            f["calls"] = len(called)
+            f["cleared"] = (sum(s["decision"] == "cleared" for s in ss) + (int(hauliers.group(1)) if hauliers else 0)
+                            + max(customers - sum(s["role"] == "customer" for s in called), 0))
+            f["tickets"] = [s["name"] for s in ss if s["decision"] == "ticket"]
+            f["stage"] = "narrow"
+        elif kind == "call_started":
+            f["stage"] = "call"
+        elif kind == "scores":
+            ranked = sorted((s for s in ev.get("scores") or [] if s["party_sid"] != "unknown"), key=lambda s: -s["share"])
+            if ranked and ranked[0]["share"] > 0:
+                f["lead"] = {k: ranked[0][k] for k in ("party_name", "share", "confidence")}
+            f["stage"] = "score"
+        elif kind == "claim_drafted":
+            f["claim"] = {k: ev["claim"].get(k) for k in ("counterparty", "amount_eur", "deadline", "uncovered_eur", "status")}
+        elif kind == "notices_drafted":
+            f["notices"] = len(ev.get("notices") or [])
+        elif kind == "approval_requested":
+            f["approval"] = {"items": ev.get("items") or [], "approver": ev.get("approver", ""),
+                             "department": "Quality", "requested_at": ev["at"]}
+            f["stage"] = "approve"
+        elif kind == "note_added":
+            f["notes"].append({"by": ev.get("by", ""), "text": ev.get("text", ""), "at": ev["at"]})
+        elif kind == "approval_decided":
+            f["decision"] = {"decision": ev.get("decision"), "by": ev.get("by"), "at": ev["at"]}
+        elif kind == "case_closed":
+            f["closing"] = ev.get("message", "")
+            f["stage"] = "done"
+            if f["claim"] and (ev.get("result") or {}).get("claim"):
+                f["claim"]["status"] = ev["result"]["claim"].get("status")
+        elif kind == "case_error":
+            f["error"] = ev.get("message", "")
+    if f["approval"] and not f["decision"] and case.status == "running":
+        f["status"] = "waiting"
+    elif f["error"]:
+        f["status"] = "error"
+    return f
 
 
 # ---------- called by PolyAI's hosted agents (polyai/README.md) ----------

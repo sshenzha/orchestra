@@ -173,7 +173,7 @@ Environment variables (never commit them; see `.env.example`): `POLY_API_KEY`, `
 
 ```
 recourse/
-  app.py            FastAPI: start case, SSE stream, decision endpoint, serves dashboard, /api/polyai/* webhooks
+  app.py            FastAPI: start case, SSE stream, case list (/api/cases), decision and approver notes, serves dashboard, /api/polyai/* webhooks
   calls.py          phone calls in flight; PolyAI's hosted agent fetches its brief and posts answers here
   case_runner.py    orchestration: trace, narrow, fan out, score, approve, claim, write back
   graph.py          TuringDB query library for any complaint, caches, fixture fallback, Norvane's teams
@@ -186,7 +186,7 @@ recourse/
   writeback.py      Agent, AgentAction, WorkItem writes
   slack_bot.py      /recourse trigger and approval buttons
   llm.py, models.py, events.py, config.py
-  static/index.html dashboard
+  static/index.html dashboard: Cases list, Tasks (approvals per person), and a live TuringDB graph per case
 data/parties.yaml   contract terms by role, hand-written personas for the CP-2602 parties
 data/fixtures/      saved investigations and complaints.json, for the offline fallback
 polyai/README.md    Agent Studio setup for the live demo: inbound customer line, outbound caller to judges
