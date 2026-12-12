@@ -1058,6 +1058,52 @@
   .pop .opt.active, .pop .opt:hover { background: #F4F4F2; }
   .pop .opt[aria-selected="true"] { background: #F4F4F2; }
   .pop .opt[aria-selected="true"]::after { content: "✓"; flex: none; margin-left: auto; color: var(--text); font-weight: 700; font-size: 12px; }
+
+  /* ===== Case tabs: Evidence, Calls, Agents, Logs ===== */
+  .bh2 { padding-right: 640px; }
+  #v-case .viewtog button { padding: 0 13px; }
+  .tabbody { flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 12px; padding: 22px 24px 40px; background: #fff; border: 1px solid var(--line); border-radius: 18px; }
+  .tabhead { display: flex; align-items: baseline; gap: 16px; margin-bottom: 18px; }
+  .tabhead h3 { margin: 0; font: 700 20px/1.2 var(--display); letter-spacing: -.02em; }
+  .tabhead p { margin: 0; color: #6B6B76; font-size: 14px; }
+  .evgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; align-items: start; }
+  .evgrid h4 { margin: 0 0 10px; font: 650 13px/1 var(--font); color: #52525B; } .evgrid h4 small { color: #A1A1AA; margin-left: 6px; }
+  .evc { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; background: #FBFBFA; }
+  .evc.inc { border-color: #CDEBD6; background: #F4FBF6; }
+  .evc p { margin: 6px 0 4px; font-size: 13.5px; line-height: 1.45; color: var(--text); } .evc small { color: #8A8A94; font-size: 12px; }
+  .evh { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .eid { font: 650 11.5px/1 var(--font); color: #52525B; background: #EFEFEC; padding: 4px 7px; border-radius: 6px; }
+  .esrc { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; } .esrc.rec { color: #1E40AF; background: #EEF3FF; } .esrc.call { color: #6D28D9; background: #F3EEFF; }
+  .ein { font-size: 11.5px; font-weight: 650; color: #166534; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips span { font-size: 11.5px; font-weight: 600; color: #166534; background: #EAF7EE; padding: 4px 8px; border-radius: 6px; }
+  .callgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .callcard { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: #FBFBFA; }
+  .callcard header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .callcard header b { display: block; font-size: 15px; } .callcard header small { color: #8A8A94; font-size: 12px; }
+  .callcard .st2 { font-size: 12px; font-weight: 650; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+  .callcard .st2.ok { color: #166534; background: #EAF7EE; } .callcard .st2.live { color: #1E40AF; background: #EEF3FF; }
+  .callcard .why { margin: 8px 0; font-size: 13px; color: #6B6B76; }
+  .chat { margin-top: 10px; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .chat p { margin: 0; max-width: 85%; padding: 8px 11px; border-radius: 12px; font-size: 13px; line-height: 1.4; background: #fff; border: 1px solid var(--line); }
+  .chat p span { display: block; font-size: 11px; font-weight: 650; color: #8A8A94; margin-bottom: 2px; }
+  .chat p.a { align-self: flex-end; background: #EEF3FF; border-color: #D6E2FF; }
+  .agents { list-style: none; margin: 0; padding: 0 0 0 6px; }
+  .agents li { position: relative; display: flex; gap: 16px; padding: 0 0 16px 0; }
+  .agents li::before { content: ""; position: absolute; left: 7px; top: 18px; bottom: -2px; width: 2px; background: #E4E4E0; }
+  .agents li:last-child::before { display: none; }
+  .agents li > i { flex: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: #E4E4E0; z-index: 1; }
+  .agents li.done > i { background: #16A34A; box-shadow: 0 0 0 4px #EAF7EE; } .agents li.live > i { background: var(--accent); box-shadow: 0 0 0 4px #EEF3FF; }
+  .agents li.hold > i { background: #F59E0B; box-shadow: 0 0 0 4px #FFF4E0; }
+  .agents .ab { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #FBFBFA; }
+  .agents .at { display: flex; align-items: baseline; gap: 10px; } .agents .at b { font-size: 14.5px; } .agents .at span { font-size: 12.5px; color: #8A8A94; } .agents .at time { margin-left: auto; font-size: 12px; color: #8A8A94; font-variant-numeric: tabular-nums; }
+  .agents .ab p { margin: 4px 0 0; font-size: 13.5px; color: #3F3F46; }
+  .logs { font-size: 13px; }
+  .lg { display: grid; grid-template-columns: 80px 92px minmax(0, 1fr); gap: 12px; padding: 7px 4px; border-bottom: 1px solid #F0F0ED; }
+  .lg time { color: #A1A1AA; font-variant-numeric: tabular-nums; } .lk { font-weight: 650; color: #52525B; } .lt { color: #3F3F46; }
+  .lg.turn .lt { color: #6B6B76; } .lg.approval_decided .lk, .lg.claim_drafted .lk, .lg.decision_made .lk { color: #166534; }
+  @media (max-width: 1100px) { .evgrid, .callgrid { grid-template-columns: 1fr; } .bh2 { padding-right: 0; padding-top: 48px; } }
+  .evh span { display: inline-block; white-space: nowrap; width: auto; }
+  .logs .lg.turn { background: none; border: 0; border-bottom: 1px solid #F0F0ED; border-radius: 0; margin: 0; padding: 7px 4px; box-shadow: none; }
 </style>
 </head>
 <body>
@@ -2083,10 +2129,10 @@ setInterval(refresh, 2000);
   const eur = n => "EUR " + Number(n || 0).toLocaleString("en-GB", {maximumFractionDigits: 0});
   let mode = "overview"; try { mode = localStorage.getItem("recourse.view2") || "overview"; } catch (e) {}
   const tog = document.createElement("div"); tog.className = "viewtog"; tog.setAttribute("role", "group"); tog.setAttribute("aria-label", "Case view");
-  tog.innerHTML = '<button type="button" data-m="overview">Overview</button><button type="button" data-m="flow">Flow</button><button type="button" data-m="graph">Graph</button>';
+  tog.innerHTML = ["overview:Overview", "evidence:Evidence", "calls:Calls", "agents:Agents", "logs:Logs", "flow:Steps", "graph:Graph"].map(x => { const [m, l] = x.split(":"); return `<button type="button" data-m="${m}">${l}</button>`; }).join("");
   const box = document.createElement("div"); box.id = "flow"; box.setAttribute("aria-live", "polite");
   const board = document.createElement("div"); board.id = "board"; canvas.append(box); V.append(board, tog);
-  const setMode = m => { mode = m; V.classList.toggle("mode-flow", m === "flow"); V.classList.toggle("mode-graph", m === "graph"); V.classList.toggle("mode-overview", m === "overview"); sched();
+  const setMode = m => { mode = m; V.classList.toggle("mode-flow", m === "flow"); V.classList.toggle("mode-graph", m === "graph"); V.classList.toggle("mode-overview", ["overview", "evidence", "calls", "agents", "logs"].includes(m)); sched();
     tog.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); try { localStorage.setItem("recourse.view2", m); } catch (e) {} place(); };
   tog.addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b) setMode(b.dataset.m); });
   const place = () => { box.style.top = ((head ? head.offsetTop + head.offsetHeight : 0) + 18) + "px"; };
@@ -2213,6 +2259,47 @@ setInterval(refresh, 2000);
         <section class="col"><h3>Calls</h3><div class="scroll">${cs.length ? `<div class="ibox cb"><div><b>${cs.length}</b><span>called in parallel</span></div><div><b>${cs.length - ce.length}</b><span>on the line now</span></div><div><b>${ans.length}</b><span>answers recorded</span></div><div><b>${cleared}</b><span>ruled out, no call</span></div></div>` : ""}${calls || '<p class="empty2">No calls yet. The agent calls only the parties the records cannot rule out.</p>'}</div></section>
         <section class="col"><h3>Outcome <small>${ad ? "decided" : ar ? "needs approval" : sc ? "scored" : ""}</small></h3><div class="scroll">${outcome}</div></section></div>`;
     board.querySelectorAll(".col .scroll").forEach((x, i) => { x.scrollTop = keep[i] || 0; });
+    if (mode !== "overview") {
+      const tb = board.querySelector(".cols"); const prevTop = (window.__tabTop || {})[mode] || 0;
+      const T0 = started ? new Date(started.at) : null;
+      const rel = e => T0 && e.at ? `+${Math.max(0, Math.round((new Date(e.at) - T0) / 1000))}s` : "";
+      const hhmm = e => e.at ? new Date(e.at).toLocaleTimeString("en-GB") : "";
+      const inClaim = new Set(cl ? cl.claim.evidence_ids || [] : []);
+      let html = "";
+      if (mode === "evidence") {
+        const seen = new Set(), recs = [];
+        (sus ? sus.suspects : []).forEach(p => (p.evidence || []).forEach(e => { if (!seen.has(e.id)) { seen.add(e.id); recs.push({...e, party: p.name}); } }));
+        const calls = ans.map(a => ({id: `C-${String(a.party).split(":").pop()}-${a.question_id}`, summary: a.answer, party: a.party_name, q: String(a.question_id).replace(/_/g, " ")}));
+        const card = (e, src) => `<div class="evc ${inClaim.has(e.id) ? "inc" : ""}"><div class="evh"><span class="eid">${esc(e.id)}</span><span class="esrc ${src}">${src === "rec" ? "From the records" : "From a call"}</span>${inClaim.has(e.id) ? '<span class="ein">✓ In the claim</span>' : ""}</div><p>${esc(e.summary)}</p><small>${esc(e.party || "")}${e.q ? " · " + esc(e.q) : ""}${e.ref ? " · " + esc(e.ref) : ""}</small></div>`;
+        html = `<div class="tabbody"><div class="tabhead"><h3>Evidence</h3><p>${recs.length + calls.length} items kept for this case. ${inClaim.size} are attached to the claim.</p></div>
+          <div class="evgrid"><section><h4>From the records <small>${recs.length}</small></h4>${recs.map(e => card(e, "rec")).join("") || '<p class="empty2">Tracing…</p>'}</section>
+          <section><h4>From the calls <small>${calls.length}</small></h4>${calls.map(e => card(e, "call")).join("") || '<p class="empty2">No answers yet.</p>'}</section>
+          <section><h4>Claim evidence pack</h4>${cl ? `<div class="evc inc"><p><b>${esc(eur(cl.claim.amount_eur))}</b> against ${esc(cl.claim.counterparty)}</p><small>${esc(cl.claim.basis)} · reply by ${esc(cl.claim.deadline)}</small></div>${(cl.claim.breakdown || []).map(b => `<div class="evc"><p>${esc(b.item)}</p><small>${esc(b.basis)} · ${esc(eur(b.amount_eur))}</small></div>`).join("")}<div class="chips">${[...inClaim].map(x => `<span>${esc(x)}</span>`).join("")}</div>` : '<p class="empty2">No claim yet.</p>'}</section></div></div>`;
+      } else if (mode === "calls") {
+        html = `<div class="tabbody"><div class="tabhead"><h3>Calls</h3><p>${cs.length} calls placed in parallel · ${ans.length} answers recorded · ${(sus && sus.suspects.filter(x => x.decision === "cleared").length) || 0} parties ruled out without a call.</p></div><div class="callgrid">${cs.map(c => {
+          const e = ce.find(x => x.party === c.party), a = ans.filter(x => x.party === c.party), tr = turns.filter(x => x.party === c.party);
+          return `<article class="callcard"><header><div><b>${esc(c.party_name)}</b><small>${esc((sus && (sus.suspects.find(x => x.sid === c.party) || {}).role) || "")} · ${esc(c.channel || "")}</small></div><span class="st2 ${e ? "ok" : "live"}">${e ? `✓ ${a.length} answered` : "● On the call"}</span></header>
+            <p class="why">${esc(c.reason || "")}</p>${a.length ? `<ul class="qa">${a.map(x => `<li><span class="q">${esc(String(x.question_id).replace(/_/g, " "))}</span>${esc(x.answer)}</li>`).join("")}</ul>` : ""}
+            <div class="chat">${tr.map(x => `<p class="${x.speaker === "agent" ? "a" : "p"}"><span>${x.speaker === "agent" ? "Agent" : esc(c.party_name)}</span>${esc(x.text)}</p>`).join("")}</div></article>`; }).join("") || '<p class="empty2">No calls yet. The agent calls only the parties the records cannot rule out.</p>'}</div></div>`;
+      } else if (mode === "agents") {
+        const stepsA = [];
+        const add = (name, role, evx, out, state) => stepsA.push({name, role, at: evx, out, state});
+        add("Orchestrator", "Reads the complaint, picks the workflow", started, cls ? `Workflow: ${cls.label}` : "Starting", started ? "done" : "wait");
+        add("Trace agent", "Follows the records back to the source", hops[hops.length - 1], hops.length ? `${hops.length} hops · ${hops[0].code} → ${hops[hops.length - 1].code}` : "Waiting", hops.length ? "done" : "wait");
+        add("Narrow agent", "Compares failed goods with good ones", sus, sus ? `${sus.suspects.filter(x => /contact|contain/.test(x.decision)).length} to call · ${cleared} ruled out · ${sus.suspects.filter(x => x.decision === "ticket").length} internal task` : "Waiting", sus ? "done" : "wait");
+        cs.forEach(c => { const e = ce.find(x => x.party === c.party); add(`Call agent · ${c.party_name}`, "Voice call, one question at a time", e || c, e ? `${ans.filter(x => x.party === c.party).length} answers · ${e.status}` : "On the call", e ? "done" : "live"); });
+        add("Scoring agent", "Fault share and confidence per party", sc, sc ? sc.scores.filter(x => x.share > 0).map(x => `${x.party_name} ${Math.round(x.share * 100)}% (${Number(x.confidence).toFixed(2)})`).join(" · ") : "Waiting", sc ? "done" : "wait");
+        add("Claims agent", "Drafts the claim, notices and follow-ups", cl, cl ? `${eur(cl.claim.amount_eur)} against ${cl.claim.counterparty}${one("notices_drafted") ? ` · ${one("notices_drafted").notices.length} notices` : ""}` : "Waiting", cl ? "done" : "wait");
+        add("Human approval", ar ? `Asked ${ar.approver}` : "Only when confidence is low or the amount is large", ad || ar, ad ? `${ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided in time"}${ad.decision === "timeout" ? "" : " by " + (/dashboard/i.test(ad.by) && ar ? ar.approver : ad.by)}` : ar ? "Waiting for a decision" : "Not needed yet", ad ? "done" : ar ? "hold" : "wait");
+        add("Audit", "Writes every action back to the records", one("writeback"), one("writeback") ? one("writeback").message : "Waiting", one("writeback") ? "done" : "wait");
+        html = `<div class="tabbody"><div class="tabhead"><h3>Agents</h3><p>The orchestrator runs one agent per job. Calls run in parallel; nothing is filed without a person when it matters.</p></div><ol class="agents">${stepsA.map(x => `<li class="${x.state}"><i></i><div class="ab"><div class="at"><b>${esc(x.name)}</b><span>${esc(x.role)}</span><time>${x.at ? rel(x.at) : ""}</time></div><p>${esc(x.out)}</p></div></li>`).join("")}</ol></div>`;
+      } else if (mode === "logs") {
+        const lab = {case_started: "Case", trace_source: "Records", classified: "Workflow", trace_hop: "Trace", radius: "Spread", suspects: "Narrow", call_started: "Call", turn: "Talk", answer: "Answer", call_ended: "Call", scores: "Score", claim_drafted: "Claim", notices_drafted: "Notices", follow_ups: "Tasks", decision_made: "Decision", writeback: "Audit", approval_requested: "Approval", approval_decided: "Approval", case_closed: "Closed"};
+        const txt = e => e.message || (e.kind === "trace_hop" ? `${e.label} ${e.code}` : e.kind === "turn" ? `${e.speaker === "agent" ? "Agent" : e.party_name || e.party}: ${e.text}` : e.kind === "answer" ? `${e.party_name}, ${String(e.question_id).replace(/_/g, " ")}: ${e.answer}` : e.kind === "call_started" ? `Calling ${e.party_name}` : e.kind === "call_ended" ? `${e.party_name}: ${e.status}` : e.kind === "scores" ? e.scores.map(x => `${x.party_name} ${Math.round(x.share * 100)}%`).join(", ") : e.kind === "claim_drafted" ? `${eur(e.claim.amount_eur)} against ${e.claim.counterparty}` : e.kind === "approval_decided" ? `${e.decision} by ${e.by}` : e.kind === "radius" ? (e.stats || []).map(x => `${x.value} ${x.label}`).join(", ") : e.label || e.kind);
+        html = `<div class="tabbody"><div class="tabhead"><h3>Logs</h3><p>${ev.length} events, in order. Every step the agent took, with its time.</p></div><div class="logs">${ev.map(e => `<div class="lg ${e.kind}"><time>${esc(hhmm(e))}</time><span class="lk">${esc(lab[e.kind] || e.kind)}</span><span class="lt">${esc(txt(e))}</span></div>`).join("")}</div></div>`;
+      }
+      if (tb) { tb.outerHTML = html; const nb = board.querySelector(".tabbody"); if (nb) { nb.scrollTop = prevTop; nb.addEventListener("scroll", () => { (window.__tabTop ||= {})[mode] = nb.scrollTop; }); } }
+    }
   }
   /* remember only the calls a person opened or closed, not the ones opened automatically while live */
   board.addEventListener("click", e => { const sm = e.target.closest("details[data-p] > summary"); if (!sm) return;
