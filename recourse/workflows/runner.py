@@ -78,12 +78,13 @@ class WorkflowRunner:
         self.runs: dict[str, RunState] = {}
 
     # ---------- start ----------
-    def start(self, workflow_id: str, request_text: str) -> dict[str, Any]:
+    def start(self, workflow_id: str, request_text: str, complaint: str | None = None,
+              trigger: str | None = None) -> dict[str, Any]:
         wf = self.store.get_workflow(workflow_id)
         if not wf:
             raise KeyError(workflow_id)
         run_id = self.store.create_run(workflow_id, request_text)
-        case = Case("", trigger=f"workflow {workflow_id}", trigger_text=request_text)
+        case = Case(complaint or "", trigger=trigger or f"workflow {workflow_id}", trigger_text=request_text)
         case.status = "running"
         self.case_runner.cases[case.id] = case  # /api/cases/{case_id}/events works for runs too
         ctx = RunContext(run_id=run_id, request_text=request_text, runner=self.case_runner, case=case)
@@ -92,7 +93,9 @@ class WorkflowRunner:
         steps_plan = plan(wf, request_text)
         for sid in rs.steps:
             self.store.save_step(run_id, sid, status="pending")
-        rs.events.emit("case_started", message=f"Workflow {wf['name']} started via run {run_id}: \"{request_text}\"")
+        head = f"Complaint {complaint} received via {case.trigger}" if complaint else f"Workflow {wf['name']} started"
+        rs.events.emit("case_started", workflow_id=workflow_id, run_id=run_id,
+                       message=f"{head} (run {run_id}): \"{request_text}\"")
         rs.events.emit("run_started", run_id=run_id, workflow_id=workflow_id, workflow=wf["name"], plan=steps_plan,
                        message=f"Workflow {wf['name']} started: \"{request_text}\"")
         rs.task = asyncio.create_task(self._drive(rs))

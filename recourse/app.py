@@ -31,13 +31,13 @@ async def lifespan(app: FastAPI):
     graph = connect(settings)
     runner = CaseRunner(settings, graph)
     state.update(settings=settings, runner=runner, graph=graph)
-    workflows_api.init(runner)  # SQLite at data/recourse.db, seeded from data/workflows/*.yaml
+    workflows = workflows_api.init(runner)  # SQLite at data/recourse.db, seeded from data/workflows/*.yaml
     slack_task = None
     if settings.has_slack:
         try:
             from .slack_bot import SlackBot
 
-            bot = SlackBot(settings, runner)
+            bot = SlackBot(settings, runner, workflows=workflows)
             runner.notifier = bot
             slack_task = asyncio.create_task(bot.start())
         except Exception as exc:  # noqa: BLE001

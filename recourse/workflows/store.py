@@ -1,6 +1,6 @@
 """SQLite storage for workflows, runs, step results and tasks. One small file: data/recourse.db.
 
-Workflows are seeded from data/workflows/*.yaml when the table is empty.
+Workflows in data/workflows/*.yaml that are not stored yet are added on startup.
 """
 from __future__ import annotations
 
@@ -92,12 +92,13 @@ class Store:
 
     # ---------- workflows ----------
     def seed(self, folder: Path = SEED_DIR) -> int:
-        if self._q("SELECT id FROM workflows LIMIT 1"):
-            return 0
+        """Add every YAML workflow that is not stored yet. Stored ones are never overwritten (edits via the API win)."""
         n = 0
         for f in sorted(folder.glob("*.yaml")):
-            self.save_workflow(yaml.safe_load(f.read_text()))
-            n += 1
+            d = yaml.safe_load(f.read_text())
+            if not self.get_workflow(d.get("id", "")):
+                self.save_workflow(d)
+                n += 1
         return n
 
     def save_workflow(self, definition: dict[str, Any]) -> dict[str, Any]:

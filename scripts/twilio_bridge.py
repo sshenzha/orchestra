@@ -204,6 +204,69 @@ async def events(request: Request):
                              headers={"Cache-Control": "no-cache", "Access-Control-Allow-Origin": "*"})
 
 
+EXPECTED: set[str] = set()   # roles dialled by the current /start
+ENDED: set[str] = set()
+TWILIO_FINAL = {"completed", "busy", "failed", "no-answer", "canceled"}
+
+
+def _mark_ended(role: str, status: str = "completed") -> None:
+    if role in ENDED:
+        return
+    ENDED.add(role)
+    emit("call_ended", role, status=status)
+    if EXPECTED and EXPECTED <= ENDED:
+        emit("all_done", "case", **decide())
+
+
+@app.post("/start")
+async def start(request: Request) -> dict:
+    """Ring the supplier and the haulier at the same time. Body (optional): {"roles": ["supplier", "haulier"]}.
+    Needs BRIDGE_PUBLIC_URL (the tunnel) and the Twilio + phone settings in .env. Returns at once; follow /events."""
+    import httpx
+
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001
+        pass
+    roles = [r for r in body.get("roles", ["supplier", "haulier"]) if r in ROLES and r != "test"]
+    base = os.environ.get("BRIDGE_PUBLIC_URL", "").rstrip("/")
+    sid, token, from_ = (os.environ.get(k, "") for k in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER"))
+    phones = {"supplier": os.environ.get("SUPPLIER_PHONE", ""), "haulier": os.environ.get("HAULIER_PHONE", "")}
+    missing = [k for k, v in {"BRIDGE_PUBLIC_URL": base, "TWILIO_ACCOUNT_SID": sid, "TWILIO_AUTH_TOKEN": token,
+                              "TWILIO_FROM_NUMBER": from_}.items() if not v] + [f"{r.upper()}_PHONE" for r in roles if not phones.get(r)]
+    if missing:
+        return {"ok": False, "error": f"missing settings: {', '.join(missing)}"}
+    RESULTS.clear(); EVENTS.clear(); EXPECTED.clear(); ENDED.clear()
+    limit = os.environ.get("TWILIO_TIME_LIMIT_S", "90")
+    api = f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Calls.json"
+    placed = {}
+    async with httpx.AsyncClient(auth=(sid, token), timeout=15) as http:
+        for role in roles:
+            r = await http.post(api, data={"To": phones[role], "From": from_, "Url": f"{base}/twilio/voice?role={role}",
+                                           "Method": "POST", "TimeLimit": limit,
+                                           "StatusCallback": f"{base}/twilio/status?role={role}",
+                                           "StatusCallbackMethod": "POST"})
+            if r.status_code >= 400:
+                emit("call_failed", role, error=str(r.json().get("message")))
+                continue
+            EXPECTED.add(role)
+            placed[role] = r.json()["sid"]
+            emit("dialing", role, number_tail=phones[role][-3:])
+    return {"ok": bool(placed), "calls": placed, "limit_s": int(limit)}
+
+
+@app.post("/twilio/status")
+async def twilio_status(request: Request) -> Response:
+    """Twilio's call-status callback: ends a party that never picked up (busy, no-answer, failed)."""
+    role = request.query_params.get("role", "")
+    form = await request.form()
+    status = str(form.get("CallStatus", ""))
+    if role in EXPECTED and status in TWILIO_FINAL:
+        _mark_ended(role, status)
+    return Response(status_code=204)
+
+
 @app.get("/results")
 async def results() -> dict:
     return {"results": RESULTS, "decision": decide()}
@@ -290,8 +353,7 @@ async def media(ws: WebSocket) -> None:
                     await poly.send({"type": "input_audio_buffer.append", "audio": base64.b64encode(pcm16).decode()})
                 elif ev == "stop":
                     print(f"[{role}] call ended", flush=True)
-                    emit("call_ended", role)
-                    emit("decision", "case", **decide())
+                    _mark_ended(role)
                     return
 
         async def poly_to_twilio() -> None:

@@ -68,31 +68,25 @@ def run_from_slack(text: str, fail: bool = False, click: bool = True):
     return asyncio.run(go())
 
 
-def test_thread_progress_for_demo_case():
+def test_quiet_thread_for_demo_case():
+    """Slack stays quiet: one "On it" reply in the user's thread, the approval, then "Done"."""
     slack, case = run_from_slack("yellow MEG from Brennmoor PET")
     assert case.complaint_code == "CP-2602" and case.status == "closed"
-    top, *replies = slack.posts
-    assert "On it" in top["text"] and "CP-2602" in top["text"] and f"http://demo.test/?case={case.id}" in top["text"]
-    assert "thread_ts" not in top
-    assert all(r.get("thread_ts") == "1700000000.000001" for r in replies)
-    text = "\n".join(r["text"] for r in replies)
-    for want in ("Trace done", "CP-2602 → DL-809080", "Calling 4 parties at once", "Halvard Olefins (cause)",
-                 "4 other hauliers", "Halvard Olefins: call done", "Fault:", "Halvard Olefins 90% (conf 0.92)",
-                 "Claim drafted", "EUR 2,000,000", "needs your approval", "Done."):
-        assert want in text, want
-    assert "Hello, this is an AI agent" not in text  # per-turn transcript stays out of Slack
-    approval = next(r for r in replies if r.get("blocks"))
-    assert approval["reply_broadcast"] is True
-    # the approval comes after the claim line, not before it
-    order = [r["text"] for r in replies]
-    assert next(i for i, t in enumerate(order) if "Claim drafted" in t) < order.index(approval["text"])
+    ack, *rest = slack.posts
+    assert f"On it — case {case.id} opened" in ack["text"] and "In progress" in ack["text"]
+    assert f"http://demo.test/?case={case.id}" in ack["text"] and ack["thread_ts"] == "1.0"
+    assert all(r.get("thread_ts") == "1.0" for r in rest)
+    assert len(rest) == 2, [r["text"] for r in rest]
+    approval, done = rest
+    assert approval.get("blocks") and approval["reply_broadcast"] is True
+    assert "Needs your approval" in approval["text"] and "http://demo.test/?view=tasks" in approval["text"]
+    assert "EUR 2,000,000" in approval["text"]
+    assert done["text"].startswith(":checkered_flag: *Done:*") and "Halvard Olefins" in done["text"]
     statuses = [u["text"] for u in slack.updates if u.get("ts") == "1700000000.000001"]
-    assert any("Calling 4 parties" in s for s in statuses)
     assert any("Waiting for your approval" in s for s in statuses)
-    assert "Approved by rasal in Slack" in statuses[-1]
+    assert "Done" in statuses[-1]
     clicked = next(u for u in slack.updates if u.get("ts") == "ts-approval")
     assert "Approved by <@U42>" in clicked["text"]
-    assert len(replies) <= 16  # short thread, not a transcript
 
 
 def test_unknown_text_gets_help():

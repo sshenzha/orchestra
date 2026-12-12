@@ -89,7 +89,7 @@ def _all_evidence(ctx: RunContext) -> dict[str, dict[str, Any]]:
 
 @action("trace_complaint")
 async def trace_complaint(ctx: RunContext, inputs: dict) -> ActionResult:
-    code = inputs.get("complaint") or await ctx.runner.resolve_complaint(ctx.request_text)
+    code = inputs.get("complaint") or ctx.case.complaint_code or await ctx.runner.resolve_complaint(ctx.request_text)
     ctx.case.complaint_code = code
     emit = ctx.emit
     emit("complaint_resolved", complaint=code, message=f"Request maps to complaint {code}")
@@ -139,7 +139,10 @@ async def contact_parties(ctx: RunContext, inputs: dict) -> ActionResult:
     inv, nar, s = ctx.state["inv"], ctx.state["nar"], ctx.settings
     goals: dict[str, CallGoal] = {}
     parties: list[Party] = []
+    only = set(inputs.get("only") or [])  # party sids or roles; empty means everyone the narrowing left to call
     for sp in nar.to_call:
+        if only and sp.sid not in only and sp.role not in only:
+            continue
         goal = build_goal(sp, inv, nar.category, s.company)
         goals[sp.sid] = goal
         parties.append(build_party(sp, goal, nar.category))
@@ -404,3 +407,77 @@ async def order_file_recovery(ctx: RunContext, inputs: dict) -> ActionResult:
     return ActionResult(output={"claim_text": text, "amount_gbp": amount, "counterparty": o["carrier"], "illustrative": True},
                         evidence=[{"id": "approval", "kind": "approval", "grade": "system_record", "text": f"{decision} by {by}"}],
                         score=1.0, rationale=f"{ILLUSTRATIVE} Recovery claim of GBP {amount:,.2f} drafted against {o['carrier']}.")
+
+
+# ---------------------------------------------------------------- phone-verified claim
+
+GIST = {("incident", True): "confirmed a process upset", ("incident", False): "reported no process upset",
+        ("seals", True): "seals intact", ("seals", False): "seals broken"}
+
+
+def verified_answer(ctx: RunContext, role: str, qid: str) -> bool | None:
+    """confirms of the first party of this role, or None. Channels only keep answers from verified people."""
+    for sid, resp in (ctx.state.get("responses") or {}).items():
+        if sid.startswith(role + ":") and qid in resp.answers and resp.answers[qid].confirms is not None:
+            return bool(resp.answers[qid].confirms)
+    return None
+
+
+def phone_rules(incident: bool | None, seals: bool | None) -> tuple[str, str | None, list[str]]:
+    """The bridge's decide() rules: (finding, who is at fault, next actions). Unanswered never counts as cleared."""
+    if incident is None and seals is None:
+        return "Not proven: nobody verified answered.", None, ["Retry both parties by email", "Escalate to the quality lead"]
+    if incident and seals is not False:
+        finding = ("Supplier at fault: Halvard confirmed an upset and the seals were intact, so transport is cleared."
+                   if seals else "Likely supplier: Halvard confirmed an upset; transport not yet confirmed.")
+        return finding, "supplier", ["Recovery claim against the supplier", "Supplier corrective action request (8D)"]
+    if incident and seals is False:
+        return ("Shared: the supplier confirmed an upset and the seals were broken.", "supplier",
+                ["Claims against both, pending a lab retest of retained samples"])
+    if seals is False:
+        return ("Haulier at fault: the seals were broken and the supplier reports no upset.", "carrier",
+                ["Transport claim against the haulier", "Request seal and cleaning records"])
+    return ("Not proven: no upset reported and the seals were intact.", None,
+            ["Do not claim: retest retained samples and request certificates"])
+
+
+@action("decide")
+async def decide(ctx: RunContext, inputs: dict) -> ActionResult:
+    """Rules over the verified call answers, then the engine's fault scores and claim pricing, for ONE approval."""
+    incident, seals = verified_answer(ctx, "supplier", "incident"), verified_answer(ctx, "carrier", "seals")
+    finding, at_fault, next_actions = phone_rules(incident, seals)
+    ctx.emit("call_live", message=f"All answers in — checking. {finding}")
+    scored = await score_fault(ctx, {})  # emits `scores` for the dashboard
+    scores = ctx.state.get("scores") or []
+    external = max((f for f in scores if at_fault and f.party_sid.startswith(at_fault + ":") and f.share > 0),
+                   key=lambda f: f.share, default=None)
+    ctx.state["external"] = external
+    claim_line = ""
+    if external:
+        proposal = await propose_claim(ctx, {})
+        claim_line = next((i for i in proposal.output.get("items", []) if i.startswith("Claim")),
+                          f"Claim {eur(proposal.output.get('amount_eur'))} against {proposal.output.get('counterparty')}")
+    else:
+        ctx.state["claim"] = None
+    evidence = []
+    for resp in (ctx.state.get("responses") or {}).values():
+        evidence += [_grade_engine_evidence(e.id, e.summary, e.source) for e in resp.evidence]
+    for role, qid, val in (("supplier", "incident", incident), ("carrier", "seals", seals)):
+        if val is None:
+            evidence.append({"id": f"M-{role}-{qid}", "kind": "call_answer", "grade": "missing",
+                             "text": f"No verified answer from the {role} on {qid}"})
+    from .confidence import step_confidence  # local: confidence imports nothing from here
+    conf = step_confidence(evidence)
+    threshold = float(inputs.get("threshold", 0.8))
+    words = [GIST[(q, v)] for q, v in (("incident", incident), ("seals", seals)) if v is not None]
+    items = [f"Confidence {conf:.2f} < {threshold:.2f}: answers are verbal only — approve to proceed",
+             f"Finding: {finding}" + (f" ({', '.join(words)})" if words else "")]
+    items += ([claim_line] if claim_line else []) + [f"Next: {a}" for a in next_actions]
+    ctx.state["items"] = items
+    claim = ctx.state.get("claim")
+    return ActionResult(
+        output={"finding": finding, "at_fault": at_fault, "incident": incident, "seals_intact": seals,
+                "actions": next_actions, "items": items,
+                "claim_eur": claim.amount_eur if claim else None, "counterparty": claim.counterparty if claim else None},
+        evidence=evidence, score=scored.score, rank=scored.rank,
+        rationale=finding + (f" Proposed: {claim_line}." if claim_line else ""))

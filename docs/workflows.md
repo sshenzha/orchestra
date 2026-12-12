@@ -6,8 +6,44 @@ After each step, if the step `requires_human` or its confidence is below its `co
 a **Task** is opened and the step waits. Approve or edit resumes the run. Reject marks the step rejected and skips
 every step that depends on it, with the reason.
 
-Seeded workflows: `supplier_quality_claim` (CP-2602, reuses the case engine), `late_delivery_penalty` (CP-2770,
-the K-210 story), `order_return_recovery` (marketplace, illustrative stub data, labelled `[illustrative]`).
+Seeded workflows: `phone_verified_claim` (the demo, below), `supplier_quality_claim` (CP-2602, reuses the case
+engine), `late_delivery_penalty` (CP-2770, the K-210 story), `order_return_recovery` (marketplace, illustrative stub
+data, labelled `[illustrative]`). Any YAML whose id is not stored yet is added on startup; stored ones are kept.
+
+## The demo: phone-verified claim from a Slack ticket
+
+`data/workflows/phone_verified_claim.yaml`: trace -> narrow -> phone_calls -> decide -> draft_claim -> audit.
+
+1. In Slack: `@Recourse can you handle this ticket? Customer says the MEG from delivery DL-809080 arrived yellow`
+   (or `/recourse ...`). The text is ranked against the stored workflows; ticket/handle/delivery/DL-809080/yellow pick
+   `phone_verified_claim` (a bare `CP-2602` still picks `supplier_quality_claim`). DL-809080 resolves to CP-2602.
+2. Slack replies once, in the thread: "On it — case <id> opened. I'll let you know. Status: In progress" with the
+   dashboard link. That message's status line is edited in place; nothing else is posted until the approval.
+3. **phone_calls** reuses `contact_parties`, limited to the supplier (supplier:halvard) and the haulier (carrier:2).
+   With `RECOURSE_TWILIO=1` and Twilio configured they ring for real through Shihao's `TwilioChannel` and the bridge
+   (`recourse/channels/twilio.py`, `docs/live-calls.md`): ringing, pick-up, every line said, the identity check and the
+   answers stream onto the case page. Answers from an unverified person are dropped. Twilio not configured, nobody
+   picks up, or the bridge down: that party is simulated and the timeline says so.
+4. **decide** applies the bridge's rules to the verified answers (upset yes + seals intact: supplier, transport
+   cleared; upset yes + seals broken: shared; upset no + seals broken: haulier; otherwise not proven; unanswered never
+   clears), then the engine's fault scores and claim pricing. The evidence is verbal only (capped at 0.6), so its
+   confidence (0.50) is below 0.80 and it opens the one task: `approval_requested` with items such as
+   "Confidence 0.50 < 0.80: answers are verbal only — approve to proceed", the finding, "Claim EUR 2,000,000 against
+   Halvard Olefins" and the next actions. Slack posts "Needs your approval: open Tasks" with Approve / Reject.
+5. Approve (Slack button, dashboard Tasks, or `POST /api/tasks/{id}/resolve`): draft_claim and audit run, the case
+   closes and Slack posts "Done: Claim approved: EUR 2,000,000 against Halvard Olefins".
+
+Run it:
+
+```bash
+# bridge on 8010 and the tunnel (docs/live-calls.md); the bridge itself needs BRIDGE_PUBLIC_URL=<tunnel>
+# app on 8001, with RECOURSE_TWILIO=1, TWILIO_PUBLIC_URL=<tunnel>, TWILIO_BRIDGE_URL=http://127.0.0.1:8010,
+# SUPPLIER_PHONE / HAULIER_PHONE, Twilio keys, Slack keys, RECOURSE_PUBLIC_URL=http://localhost:8001
+uv run uvicorn recourse.app:app --port 8001
+# without Slack:
+curl -s -XPOST localhost:8001/api/run -H 'content-type: application/json' \
+  -d '{"text":"can you handle this ticket? Customer says the MEG from delivery DL-809080 arrived yellow"}'
+```
 
 ## Confidence (deterministic)
 

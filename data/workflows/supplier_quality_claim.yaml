@@ -5,7 +5,7 @@ description: >
   A customer complains about off-spec product. Trace the batch in the graph to the raw material and supplier,
   narrow the suspects by comparing failed goods with good ones, contact only the parties the graph cannot clear,
   score fault, get approval, draft the recovery claim and write the audit trail.
-trigger_keywords: [yellow, colour, color, contamin, off-spec, off spec, quality, purity, hazy, haze, acetylene, ethylene, meg, pet, glycol, specification, odour]
+trigger_keywords: [yellow, colour, color, contamin, off-spec, off spec, quality, purity, hazy, haze, acetylene, ethylene, meg, pet, glycol, specification, odour, cp-2602]
 steps:
   - id: trace
     name: Trace the chain of custody

@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import time
+from typing import ClassVar
 
 import pytest
 from fastapi import FastAPI
@@ -38,7 +39,7 @@ def settings():
 @pytest.fixture
 def store(tmp_path):
     s = Store(tmp_path / "wf.db")
-    assert s.seed() == 3
+    assert s.seed() == 4
     return s
 
 
@@ -63,6 +64,15 @@ def test_ranking_picks_supplier_quality_claim(store):
     assert rank_workflows("Delivery two weeks late, on-time clause penalty", workflows=store.list_workflows())[0][
         "workflow_id"] == "late_delivery_penalty"
     assert rank_workflows(DEMO, business="Norvane Chemicals", workflows=store.list_workflows())[-1]["business"] == "Norvane Chemicals"
+
+
+TICKET = "can you handle this ticket? Customer says the MEG from delivery DL-809080 arrived yellow"
+
+
+def test_ranking_routes_tickets_to_the_phone_workflow(store):
+    wfs = store.list_workflows()
+    assert rank_workflows(TICKET, workflows=wfs)[0]["workflow_id"] == "phone_verified_claim"
+    assert rank_workflows("CP-2602", workflows=wfs)[0]["workflow_id"] == "supplier_quality_claim"
 
 
 def test_plan_explains_each_step(store):
@@ -179,3 +189,109 @@ def test_api_rank_run_resolve(settings, tmp_path):
 
 async def _init(settings, tmp_path):
     workflows_api.init(CaseRunner(settings, FixtureGraph(settings)), tmp_path / "api.db")
+
+
+class FakeTwilio:
+    """Stands in for recourse.channels.twilio.TwilioChannel: a scripted live call with an identity check."""
+    script: ClassVar[dict] = {
+        "supplier:halvard": ("Rasal", True, [("incident", "Yes, we had a converter upset in May.", True)]),
+        "carrier:2": ("Shihao", True, [("seals", "Yes, the seals were intact.", True)]),
+    }
+    name = "twilio"
+    calls: ClassVar[list[str]] = []
+
+    def __init__(self, settings, case_id):
+        self.timeout_s = 5
+
+    async def contact(self, party, goal, emit):
+        from recourse.models import Answer, PartyResponse
+        said, verified, answers = self.script[party.sid]
+        FakeTwilio.calls.append(party.sid)
+        emit("call_connected", party=party.sid, party_name=party.name, message=f"{party.name} picked up")
+        emit("call_status", party=party.sid, party_name=party.name, status="verified" if verified else "not verified",
+             message=f"Identity: {said}")
+        got = {q: Answer(q, a, c) for q, a, c in answers} if verified else {}
+        return PartyResponse(party.sid, "completed", "twilio", answers=got, summary="Live call (fake)")
+
+
+def _twilio_settings(settings):
+    return dataclasses.replace(settings, twilio_phones={"supplier:halvard": "+447700900001", "carrier:2": "+447700900002"},
+                               twilio_sid="AC", twilio_token="t", twilio_from="+1", twilio_public_url="https://tunnel.test")
+
+
+def test_phone_verified_claim_one_approval_then_done(settings, store, monkeypatch):
+    monkeypatch.setattr(case_runner, "TwilioChannel", FakeTwilio)
+    FakeTwilio.calls = []
+
+    async def go():
+        tw = _twilio_settings(settings)
+        wr = WorkflowRunner(store, CaseRunner(tw, FixtureGraph(tw)))
+        rid = wr.start("phone_verified_claim", TICKET)["run_id"]
+        assert await wr.wait(rid) == "waiting_human"
+        assert sorted(FakeTwilio.calls) == ["carrier:2", "supplier:halvard"]  # only these two, both via Twilio
+        st = steps(store, rid)
+        assert st["phone_calls"]["status"] == "done"
+        assert st["decide"]["status"] == "waiting_human" and st["decide"]["confidence"] <= 0.6
+        assert st["decide"]["output"]["at_fault"] == "supplier"
+        tasks = store.list_tasks(status="open", run_id=rid)
+        assert len(tasks) == 1 and tasks[0]["step_id"] == "decide"
+        case = wr.runs[rid].ctx.case
+        req = next(e for e in case.events.history if e["kind"] == "approval_requested")
+        text = " ".join(req["items"])
+        assert "answers are verbal only — approve to proceed" in text and "Supplier at fault" in text
+        assert "EUR 2,000,000 against Halvard Olefins" in text
+        wr.resolve_task(tasks[0]["id"], "approve", by="test")
+        assert await wr.wait(rid) == "completed"
+        st = steps(store, rid)
+        assert st["draft_claim"]["output"]["claim"]["status"] == "approved" and st["audit"]["status"] == "done"
+        assert store.list_tasks(status="open", run_id=rid) == []
+        assert any(e["kind"] == "case_closed" for e in case.events.history)
+    asyncio.run(go())
+
+
+def test_unverified_answers_do_not_count(settings, store, monkeypatch):
+    monkeypatch.setattr(case_runner, "TwilioChannel", FakeTwilio)
+    monkeypatch.setitem(FakeTwilio.script, "supplier:halvard", ("Bob", False, [("incident", "Yes", True)]))
+
+    async def go():
+        tw = _twilio_settings(settings)
+        wr = WorkflowRunner(store, CaseRunner(tw, FixtureGraph(tw)))
+        rid = wr.start("phone_verified_claim", TICKET)["run_id"]
+        assert await wr.wait(rid) == "waiting_human"
+        out = steps(store, rid)["decide"]["output"]
+        assert out["incident"] is None and out["at_fault"] is None and out["claim_eur"] is None
+        assert out["finding"].startswith("Not proven")
+    asyncio.run(go())
+
+
+def test_slack_ticket_runs_the_phone_workflow_quietly(settings, store):
+    """No Twilio configured: the calls fall back to simulated, Slack gets On it, the approval, then Done."""
+    from recourse.slack_bot import SlackBot
+    from tests.test_slack import FakeSlack
+
+    async def go():
+        s = dataclasses.replace(settings, slack_channel_id="C1", public_url="http://demo.test")
+        cr = CaseRunner(s, FixtureGraph(s))
+        wr = WorkflowRunner(store, cr)
+        slack = FakeSlack()
+        bot = SlackBot(s, cr, client=slack, workflows=wr)
+        cr.notifier = bot
+        case_id = await bot.handle_request(f"<@UBOT> {TICKET}", "U42", "C1", reply_ts="9.0")
+        rid = next(r for r, rs in wr.runs.items() if rs.ctx.case.id == case_id)
+        assert wr.runs[rid].workflow["id"] == "phone_verified_claim"
+        assert await wr.wait(rid) == "waiting_human"
+        for _ in range(100):  # the approval post waits for the thread follower
+            if any(p.get("blocks") for p in slack.posts):
+                break
+            await asyncio.sleep(0.01)
+        approval = next(p for p in slack.posts if p.get("blocks"))
+        await bot.decide(case_id, "U42", "rasal", "C1", "ts-approval", approval["text"], "approve")
+        await asyncio.sleep(0)
+        assert await wr.wait(rid) == "completed"
+        await asyncio.sleep(0.05)
+        texts = [p["text"] for p in slack.posts]
+        assert len(texts) == 3, texts
+        assert f"On it — case {case_id} opened" in texts[0] and "Needs your approval" in texts[1]
+        assert texts[2].startswith(":checkered_flag: *Done:*")
+        assert all(p.get("thread_ts") == "9.0" for p in slack.posts)
+    asyncio.run(go())

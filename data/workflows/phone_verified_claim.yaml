@@ -1,0 +1,40 @@
+id: phone_verified_claim
+business: Norvane Chemicals
+name: Phone-verified claim
+description: >
+  A ticket about an off-colour delivery. Trace it in the graph, rule parties out from the records, phone the
+  supplier and the haulier at the same time (real calls through Twilio when configured, simulated otherwise; only
+  answers from a person whose name was verified count), decide from the answers, get one approval, then draft the
+  claim and write the audit trail.
+trigger_keywords: [ticket, handle, delivery, arrived, yellow, off-colour, off-color, off colour, dl-809080, phone, call them, verify]
+steps:
+  - id: trace
+    name: Trace the delivery
+    action: trace_complaint
+  - id: narrow
+    name: Rule parties out from the records
+    action: narrow_suspects
+    depends_on: [trace]
+  - id: phone_calls
+    name: Phone the supplier and the haulier
+    action: contact_parties
+    inputs: {only: [supplier, carrier]}
+    depends_on: [narrow]
+    confidence_threshold: 0.0  # gathering answers; they are judged in the decide step
+  - id: decide
+    name: Decide from the answers
+    action: decide
+    depends_on: [phone_calls]
+    # Verbal answers are capped at 0.6, so this always asks a person: the one approval in this workflow.
+    confidence_threshold: 0.8
+    assignee_role: quality manager
+  - id: draft_claim
+    name: Draft the claim and notices
+    action: draft_claim
+    depends_on: [decide]
+    inputs: {approval_step: decide}
+  - id: audit
+    name: Write the audit trail
+    action: write_audit
+    depends_on: [draft_claim]
+    inputs: {approval_step: decide}

@@ -2,9 +2,10 @@
 
     /recourse CP-2602                  or   @Recourse yellow MEG from Brennmoor
 
-The bot answers at once with a top-level message ("On it ..."), then follows the case's event stream and posts
-progress as thread replies: trace, who it will call and who it cleared, each call, scores, claim, approval.
-The approval message (Approve / Reject buttons) goes in the same thread and is broadcast to the channel.
+The bot stays quiet: one reply in the thread ("On it — case <id> opened. In progress."), then only
+"Needs your approval: open Tasks" (Approve / Reject buttons, broadcast to the channel) and "Done: <outcome>".
+Every step is on the dashboard instead. With workflows wired in (app.py), the text is ranked against the stored
+workflows and the best one runs (e.g. phone_verified_claim for "handle this ticket ... DL-809080 arrived yellow").
 
 Setup: slack/SETUP.md (create the app from slack/manifest.yaml). Slack is never allowed to stall or crash a case:
 every Slack call is wrapped, and the case runs on its own task whatever happens here.
@@ -29,8 +30,9 @@ class Thread:
     """One case's Slack thread: the top-level message and what we know so far."""
     case_id: str
     channel: str
-    ts: str
+    ts: str  # the thread replies go in
     title: str
+    head_ts: str = ""  # our "On it" message, whose status line is edited in place
     label: str = ""
     hops: list[str] = field(default_factory=list)
     called: set[str] = field(default_factory=set)
@@ -117,10 +119,27 @@ def progress(ev: dict, t: Thread) -> tuple[str | None, str | None]:
     return None, None
 
 
+def quiet_line(ev: dict, t: Thread) -> tuple[str | None, str | None]:
+    """(thread line, status for our message) in quiet mode: only the outcome and failures reach the thread."""
+    kind, msg = ev.get("kind"), ev.get("message") or ""
+    if kind == "writeback":
+        t.written = len(ev.get("written") or [])
+    elif kind == "call_started":
+        return None, "In progress: calling"
+    elif kind == "approval_decided" and ev.get("decision") == "timeout":
+        return "Nobody decided in time; the claim is on hold.", "On hold — no decision"
+    elif kind == "case_closed":
+        return f":checkered_flag: *Done:* {short(msg, 240)}", "Done"
+    elif kind == "case_error":
+        return f":warning: The case stopped: {short(msg, 240)}", "Failed — see thread"
+    return None, None
+
+
 class SlackBot:
-    def __init__(self, settings, runner, client=None):
-        """client: a Slack web client; tests pass a fake one and get no Bolt app (no tokens needed)."""
-        self.settings, self.runner = settings, runner
+    def __init__(self, settings, runner, client=None, workflows=None):
+        """client: a Slack web client; tests pass a fake one and get no Bolt app (no tokens needed).
+        workflows: a recourse.workflows.runner.WorkflowRunner; requests then run the best-ranked workflow."""
+        self.settings, self.runner, self.workflows = settings, runner, workflows
         self.threads: dict[str, Thread] = {}
         self.app = None
         if client is None:
@@ -142,8 +161,14 @@ class SlackBot:
 
         await AsyncSocketModeHandler(self.app, self.settings.slack_app_token).start_async()
 
+    def base_url(self) -> str:
+        return getattr(self.settings, "public_url", None) or "http://localhost:8000"
+
     def case_url(self, case_id: str) -> str:
-        return f"{getattr(self.settings, 'public_url', None) or 'http://localhost:8000'}/?case={case_id}"
+        return f"{self.base_url()}/?case={case_id}"
+
+    def tasks_url(self) -> str:
+        return f"{self.base_url()}/?view=tasks"
 
     # ---------- Slack calls that never raise ----------
 
@@ -169,26 +194,43 @@ class SlackBot:
         Returns the case id, or None when the text named no complaint (a help line is posted instead)."""
         text = re.sub(r"<@[A-Z0-9]+>", "", text or "").strip()
         code = None
+        workflow = self._pick_workflow(text)
         if text and text.lower() not in ("help", "?"):
             try:
                 code = await self.runner.resolve_complaint(text, fallback=False)
             except Exception as exc:  # noqa: BLE001
                 print(f"[slack] resolve failed: {exc}")
-        if not code:
+        if not code and not workflow:
             if on_help:
                 await on_help(HELP)
             else:
                 await self._post(channel, HELP, **({"thread_ts": reply_ts} if reply_ts else {}))
             return None
-        said = f" (“{short(text, 80)}”)" if text.upper() != code else ""
-        case = self.runner.start(code, trigger=f"Slack ({user})", trigger_text=text)
-        title = f"On it — investigating complaint *{code}*{said} for <@{user}>." if user else \
-            f"On it — investigating complaint *{code}*{said}."
-        head = self._head(title, case.id, "Investigating…")
-        ts = await self._post(channel, head)
+        trigger = f"Slack ({user})" if user else "Slack"
+        if workflow:
+            run = self.workflows.start(workflow, text, complaint=code, trigger=trigger)
+            case = self.runner.cases[run["case_id"]]
+        else:
+            case = self.runner.start(code, trigger=trigger, trigger_text=text)
+        title = f"On it — case {case.id} opened" + (f" for <@{user}>" if user else "") + ". I'll let you know."
+        head = self._head(title, case.id, "In progress")
+        ts = await self._post(channel, head, **({"thread_ts": reply_ts} if reply_ts else {}))
         if ts:
-            self._follow(case, Thread(case.id, channel, ts, title))
+            self._follow(case, Thread(case.id, channel, reply_ts or ts, title, head_ts=ts))
         return case.id
+
+    def _pick_workflow(self, text: str) -> str | None:
+        """The best stored workflow for this text, or None (then the plain case runner handles it)."""
+        if not self.workflows or not text:
+            return None
+        try:
+            from .workflows.planner import rank_workflows
+
+            ranked = rank_workflows(text, workflows=self.workflows.store.list_workflows())
+        except Exception as exc:  # noqa: BLE001
+            print(f"[slack] workflow ranking failed: {exc}")
+            return None
+        return ranked[0]["workflow_id"] if ranked and ranked[0]["score"] > 0 else None
 
     def _head(self, title: str, case_id: str, status: str) -> str:
         return f"{title}\n*Status:* {status}  ·  <{self.case_url(case_id)}|Open case {case_id} on the dashboard>"
@@ -207,11 +249,7 @@ class SlackBot:
                 if seen <= skip:
                     continue
                 kind = ev.get("kind")
-                try:
-                    line, status = progress(ev, t)
-                except Exception as exc:  # noqa: BLE001
-                    print(f"[slack] could not describe {kind}: {exc}")
-                    line, status = None, None
+                line, status = quiet_line(ev, t)
                 if kind == "approval_requested":
                     status = "Waiting for your approval"
                 elif kind == "approval_decided" and ev.get("by") == "auto":
@@ -220,8 +258,8 @@ class SlackBot:
                     status = f"{'Approved' if ev['decision'] == 'approve' else 'Rejected'} by {ev.get('by')}"
                 if line:
                     await self._post(t.channel, line, thread_ts=t.ts)
-                if status:
-                    await self._update(t.channel, t.ts, self._head(t.title, case.id, status))
+                if status and t.head_ts:
+                    await self._update(t.channel, t.head_ts, self._head(t.title, case.id, status))
                 if kind == "approval_requested":
                     t.approval_ready.set()  # earlier lines are posted; the approval message can follow them
                 if kind in ("case_closed", "case_error"):
@@ -242,8 +280,9 @@ class SlackBot:
             print(f"[slack] approval request failed: {exc}")
 
     async def _request_approval(self, case, items: list[str], claim) -> None:
-        lines = "\n".join(f"• {i}" for i in items)
-        head = f":raised_hand: *Case {case.id} (complaint {case.complaint_code}) needs your approval:*\n{lines}"
+        lines = "\n".join(f"• {short(i, 220)}" for i in items)
+        head = (f":raised_hand: *Needs your approval:* <{self.tasks_url()}|open Tasks> · case {case.id}"
+                + (f" (complaint {case.complaint_code})" if case.complaint_code else "") + f"\n{lines}")
         if claim:
             head += f"\nClaim: {eur(claim.amount_eur)} against {claim.counterparty}, reply due {claim.deadline}."
         head += f"\n<{self.case_url(case.id)}|Evidence on the dashboard>"
