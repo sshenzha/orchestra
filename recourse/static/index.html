@@ -1104,6 +1104,14 @@
   @media (max-width: 1100px) { .evgrid, .callgrid { grid-template-columns: 1fr; } .bh2 { padding-right: 0; padding-top: 48px; } }
   .evh span { display: inline-block; white-space: nowrap; width: auto; }
   .logs .lg.turn { background: none; border: 0; border-bottom: 1px solid #F0F0ED; border-radius: 0; margin: 0; padding: 7px 4px; box-shadow: none; }
+
+  /* call icons: the agent phones the parties */
+  .callcard header b::before, .callc .ch b::before { content: ""; display: inline-block; width: 24px; height: 24px; margin-right: 9px; vertical-align: -6px; border-radius: 50%;
+      background: #16A34A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z'/%3E%3C/svg%3E") center / 13px no-repeat; }
+  .callc.live .ch b::before { background-color: var(--accent); animation: ring 1.4s ease-out infinite; }
+  .callcard:has(.st2.live) header b::before { background-color: var(--accent); animation: ring 1.4s ease-out infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(46,107,255,.45); } 100% { box-shadow: 0 0 0 10px rgba(46,107,255,0); } }
+  .pill-call { font-size: 12.5px; font-weight: 650; color: #1E40AF; background: #EEF3FF; padding: 5px 10px; border-radius: 999px; }
 </style>
 </head>
 <body>
@@ -2276,7 +2284,7 @@ setInterval(refresh, 2000);
           <section><h4>From the calls <small>${calls.length}</small></h4>${calls.map(e => card(e, "call")).join("") || '<p class="empty2">No answers yet.</p>'}</section>
           <section><h4>Claim evidence pack</h4>${cl ? `<div class="evc inc"><p><b>${esc(eur(cl.claim.amount_eur))}</b> against ${esc(cl.claim.counterparty)}</p><small>${esc(cl.claim.basis)} · reply by ${esc(cl.claim.deadline)}</small></div>${(cl.claim.breakdown || []).map(b => `<div class="evc"><p>${esc(b.item)}</p><small>${esc(b.basis)} · ${esc(eur(b.amount_eur))}</small></div>`).join("")}<div class="chips">${[...inClaim].map(x => `<span>${esc(x)}</span>`).join("")}</div>` : '<p class="empty2">No claim yet.</p>'}</section></div></div>`;
       } else if (mode === "calls") {
-        html = `<div class="tabbody"><div class="tabhead"><h3>Calls</h3><p>${cs.length} calls placed in parallel · ${ans.length} answers recorded · ${(sus && sus.suspects.filter(x => x.decision === "cleared").length) || 0} parties ruled out without a call.</p></div><div class="callgrid">${cs.map(c => {
+        html = `<div class="tabbody"><div class="tabhead"><h3>Calls</h3><span class="pill-call">The agent phoned the parties it could not rule out, in parallel</span><p>${cs.length} calls placed in parallel · ${ans.length} answers recorded · ${(sus && sus.suspects.filter(x => x.decision === "cleared").length) || 0} parties ruled out without a call.</p></div><div class="callgrid">${cs.map(c => {
           const e = ce.find(x => x.party === c.party), a = ans.filter(x => x.party === c.party), tr = turns.filter(x => x.party === c.party);
           return `<article class="callcard"><header><div><b>${esc(c.party_name)}</b><small>${esc((sus && (sus.suspects.find(x => x.sid === c.party) || {}).role) || "")} · ${esc(c.channel || "")}</small></div><span class="st2 ${e ? "ok" : "live"}">${e ? `✓ ${a.length} answered` : "● On the call"}</span></header>
             <p class="why">${esc(c.reason || "")}</p>${a.length ? `<ul class="qa">${a.map(x => `<li><span class="q">${esc(String(x.question_id).replace(/_/g, " "))}</span>${esc(x.answer)}</li>`).join("")}</ul>` : ""}
