@@ -6,9 +6,11 @@ Read `docs/recourse-spec.md` (full functional spec) and `docs/hackathon-context.
 
 ## The product in one paragraph
 
-When goods fail (a complaint, a return, a damaged delivery, a contaminated batch), Recourse traces the chain of custody in a graph, contacts every party in the chain at the same time by phone and message, scores who is at fault with a confidence score and evidence, asks a human to approve anything uncertain, then files the recovery claim against the party at fault and writes the whole case back to the graph as an audit trail.
+When goods fail (a complaint, a return, a damaged delivery, a contaminated batch), Recourse traces the chain of custody in a graph and narrows down who could be at fault by comparing the failed goods with good ones. It then calls only the parties the graph cannot rule out, in parallel, scores who is at fault with a confidence score and evidence, asks a human to approve anything uncertain, files the recovery claim against the party at fault and writes the whole case back to the graph as an audit trail.
 
-Pitch line: "A £10 return was never worth a phone call. Grouped by cause, 4,000 of them are a £40,000 claim, and our agent makes the calls."
+The rule: graph first, phone second. Never call everyone. Every party the agent does not call is listed with the evidence that cleared it.
+
+Pitch line: "A £10 return was never worth a phone call. Grouped by cause, 4,000 of them are a £40,000 claim. Our agent checks the records first and only calls the parties it cannot rule out."
 
 ## What we demo (one scenario, done well)
 
@@ -16,19 +18,27 @@ Pitch line: "A £10 return was never worth a phone call. Grouped by cause, 4,000
 
 In May 2026 a converter upset at the Halvard Rafnes cracker (tier-2 site behind supplier Halvard Olefins) put acetylene into ethylene delivered to the Teesmouth plant. The graph already holds the answer:
 
-- 7 contaminated `RawMaterialLot`s (`contaminated: true`), about 9,760 tonnes
-- 98 finished lots made from them, 226 shipments, 122 customers, 20 countries, about EUR 14.1m invoiced
+- Trigger: complaint `CP-2602`, Brennmoor PET, "Yellowish colour in received product", delivery `DL-809080` by Ferrovia Chem Rail
+- 7 contaminated `RawMaterialLot`s, about 9,760 tonnes, received 6 to 19 May, all failed the incoming acetylene test
+- 18 ethylene oxide lots and 81 finished lots made from them (not 98: checked in the graph), 226 shipments, 122 customers, 20 countries, about EUR 14.07m invoiced
 - 5 hauliers carried those shipments
-- Fault lies upstream with the supplier, not with Norvane
+- Fault lies upstream with the supplier. Norvane has a small share: its incoming QC let failed ethylene into production
+
+What the graph clears before any call (these are the numbers the dashboard shows):
+
+- Same cracker, same weeks: 51 lots passed at about 0.8 ppm acetylene, the 7 suspect lots failed at 6.4 ppm on average. The other two crackers passed every test.
+- 7 colour complaints traced to these lots came through 5 different hauliers, so transport is not the shared cause.
+- No plant alarm is linked to the complaint lots.
 
 Demo flow, about 3 minutes:
 
 1. **Trigger.** A customer complaint about off-colour MEG arrives. Either a judge phones in, or someone types it into Slack (`/recourse` or a mention). A dashboard button is the fallback.
 2. **Trace.** The dashboard shows the graph walk live: complaint, shipment, finished lot, ethylene oxide lot, contaminated raw lot, supplier site, supplier. Then the forward radius: how many other lots, shipments, customers and countries.
-3. **Ask every party at once.** The agent starts parallel conversations with: the supplier (Halvard Olefins), one haulier, and the top 2 affected customers. At least one is a real phone call to a teammate or judge playing that party. The others can be simulated but must look the same on screen.
-4. **Score.** Fault shares with confidence and evidence appear per party. For example: supplier 90% (confidence 0.92), haulier 0% (0.88), Norvane process 10% (0.61).
-5. **Human in the loop.** The low-confidence item goes to Slack with Approve / Edit / Reject buttons. The approver taps Approve.
-6. **Act and record.** The agent drafts the recovery claim against Halvard Olefins (amount, evidence list, contract basis, deadline), drafts customer notices, and writes `Agent`, `AgentAction` and `WorkItem` nodes back to TuringDB in one change. The dashboard shows the audit trail.
+3. **Narrow.** The suspects panel shows each party's likelihood from the graph alone, the evidence, and a decision: call for cause, call for containment, internal ticket, or cleared. It says who will not be called: 4 other hauliers and 120 other customers.
+4. **Ask only the parties left, at once.** Parallel conversations with: the supplier (Halvard Olefins), the complaint's haulier (Ferrovia Chem Rail, to rule out a dirty tank car and find loads in transit), and the 2 customers with the most affected lots (Elvaston Cosmetics, Pellar Home Care) for containment. Norvane's incoming QC gets a work item, not a call. One conversation is live: PolyAI speaks through the laptop and a judge plays Halvard's quality manager. The others are simulated but look the same on screen.
+5. **Score.** Fault shares with confidence and evidence appear per party: Halvard Olefins 90% (confidence 0.92), Norvane incoming QC 10% (0.61), Ferrovia Chem Rail 0% (0.88).
+6. **Human in the loop.** The low-confidence internal share and the claim (above EUR 5,000) go to Slack with Approve / Reject buttons, and to the dashboard. The approver taps Approve.
+7. **Act and record.** The agent drafts the recovery claim against Halvard Olefins (ethylene price plus customer remedies, capped at the EUR 2m liability limit, EUR 6.9m above the cap referred to the insurer; evidence list, contract basis, deadline), drafts customer notices, and writes `Agent`, `AgentAction` and `WorkItem` nodes back to TuringDB in one change. Approval updates them in a second small change. The dashboard shows the audit trail.
 
 Stretch only if the core works by 17:30: run the same engine on the `global_shipping` reefer failure (EUR 1,733,733 cargo claim, shared fault between carrier and controller maker) to prove it works across industries.
 
@@ -37,7 +47,7 @@ Stretch only if the core works by 17:30: run the same engine on the `global_ship
 Three layers. Build them in this order; the orchestration layer does not change if the scenario changes.
 
 1. **Graph layer: TuringDB.** Source of truth for the chain of custody, and the audit trail.
-2. **Orchestration layer.** One case runner that: loads the case, runs trace queries, decides which parties to contact, fans out conversations in parallel, collects structured answers, scores fault, routes to approval, files the claim, writes back.
+2. **Orchestration layer.** One case runner that: loads the case, runs trace queries, narrows the suspects (failed goods against good goods), decides which parties to contact and which are cleared, fans out conversations in parallel to the shortlist only, collects structured answers, scores fault, routes to approval, files the claim, writes back. The orchestrator does the reasoning; PolyAI is the voice, not the brain.
 3. **Human-in-the-loop layer.** Slack app for triggers and approvals, plus a web dashboard that shows the case live.
 
 ### Suggested stack (change if a teammate has a strong reason)
@@ -54,14 +64,21 @@ Three layers. Build them in this order; the orchestration layer does not change 
 
 PolyAI's advice at the kickoff: build with an open-source agent framework plus their speech-to-speech model, because their hosted platform can only call a few external APIs (Slack, Resend, Airtable, Notion, Stripe). Their engineer Sammy can enable other hosts. Do not request UK numbers (approval takes days). Stay off VPN when signing up.
 
-Do not guess PolyAI's API. Check their cheat sheet and docs, or ask Sammy, before writing the integration. Wrap all calling behind one interface so the demo never depends on it:
+We follow that advice: our own orchestrator does the reasoning, and PolyAI's speech-to-speech model, Dialog-RSN-1, runs our side of each conversation. What the docs (docs.poly.ai) say, and how the code uses it:
+
+| PolyAI route | Access | Used for |
+| --- | --- | --- |
+| Dialog-RSN-1 realtime: WebSocket `wss://api.studio.poly.ai/v1/realtime`, key in header `X-API-KEY`, env `POLY_API_KEY`. OpenAI Realtime style events: `session.update` (instructions, tools, `output_modalities`), `conversation.item.create`, `response.create`, tool calls via `response.function_call_arguments.done` | Self-serve with our key. Regional keys need that region's host (`POLY_REALTIME_URL`) | Text mode: our agent in every simulated conversation. Audio mode (PCM16, 16 kHz in, 24 kHz out): the live call through the laptop mic |
+| Outbound Calling API: `POST /v1/outbound-calling` with `to_number` and `metadata`, header `X-PolyAi-Auth-Token`, then poll `/v1/outbound-calling/{call_sid}/status` | Not self-serve: PolyAI must enable it and issue the token. Returns status only, not answers | Real phone calls, off by default. Ask Sammy before relying on it |
+
+The agent asks its questions one at a time and calls two tools we declare: `record_answer(question_id, answer, confirms, evidence_offered)` and `end_call(summary)`. All calling sits behind one interface so the demo never depends on it:
 
 ```python
 class PartyChannel(Protocol):
-    async def contact(self, party: Party, goal: CallGoal) -> PartyResponse: ...
+    async def contact(self, party: Party, goal: CallGoal, emit: Emit) -> PartyResponse: ...
 ```
 
-Implement `PolyAIChannel` (real call) and `SimulatedChannel` (Claude plays the party from a persona, with a short delay and a streamed transcript). Pick per party in config, so one call is real and the rest are simulated.
+Channels in `recourse/channels/`: `SimulatedChannel` (PolyAI as our agent in text mode; the party is Claude playing the persona, or the scripted answers in `parties.yaml` with no Anthropic key), `PolyVoiceChannel` (live, laptop mic and speaker, use a headset), `PolyPhoneChannel` (outbound API). Pick per party in `parties.yaml`, or set `RECOURSE_VOICE_PARTY=supplier:halvard` to make that party the live call. Any channel that fails falls back to `SimulatedChannel`, and the timeline shows the switch. Run `python scripts/check_polyai.py` to test the key.
 
 Every real call must open with: this is an AI agent calling on behalf of Norvane Chemicals, and the call is recorded.
 
@@ -70,24 +87,40 @@ Every real call must open with: this is an AI agent calling on behalf of Norvane
 The dataset has no phone numbers and no supplier contract terms. Add a small overlay file, `data/parties.yaml`, that maps graph nodes to demo contacts and terms:
 
 ```yaml
-- sid: supplier:halvard_olefins   # use the real sid from the graph
+- sid: supplier:halvard            # the real sid from the graph
   role: supplier
   name: Halvard Olefins
-  contact: { channel: polyai, phone: "+44..." }   # a teammate or judge
-  persona: "Quality manager at Halvard Olefins. Confirms the May converter upset when asked for the incident record."
+  channel: simulated               # simulated | polyai_voice | polyai_phone
+  phone: "+44..."                  # only for polyai_phone
+  persona: "Ingrid Solheim, quality manager. Confirms the May converter upset when asked directly..."
+  scripted_answers: { incident: "Yes. We had an acetylene converter upset...", lab_data: "..." }
   contract: { claim_window_days: 60, liability_cap_eur: 2000000, basis: "Supply agreement clause 9, conformity to spec" }
 ```
 
-Core objects in code:
+The file holds the four demo parties: `supplier:halvard`, `carrier:2` (Ferrovia Chem Rail), `customer:c9` (Elvaston Cosmetics), `customer:c287` (Pellar Home Care), plus the internal party, which gets a ticket.
+
+Core objects in code (`recourse/models.py`):
 
 - `Case`: id, trigger text, source record, status, timeline of events
-- `Party`: sid, role (supplier, carrier, customer, insurer, internal), contact, persona, contract terms
+- `Suspect`: party, role, prior likelihood from the graph alone, evidence, decision (contact, contain, ticket, cleared), reason
+- `Party`: sid, role (supplier, carrier, customer, insurer, internal), channel, persona, scripted answers, contract terms
 - `CallGoal`: the questions to ask and the evidence wanted, generated per party
 - `PartyResponse`: structured answers, evidence items, transcript, sentiment, timestamps
 - `FaultScore`: party, share (0 to 1, all shares sum to 1 including "unknown"), confidence (0 to 1), evidence ids, rationale in plain words
 - `Claim`: counterparty, amount, currency, basis, evidence list, deadline, status
 
-Approval rule: auto-approve when confidence is at least 0.85 and amount under EUR 5,000; otherwise send to Slack. In the demo the supplier claim is large, so it always goes to Slack.
+Approval rule: auto-approve when confidence is at least 0.85 and amount under EUR 5,000; otherwise send to Slack. Any share above zero with confidence under 0.85 also goes to a person. In the demo the supplier claim is large and the internal share is low-confidence, so both go to Slack.
+
+## Narrowing (graph first, phone second)
+
+`recourse/narrowing.py` turns the graph results into a ranked list of suspects before any call. The method is to compare failed goods with good goods and find what only the failed ones share:
+
+- **Supplier:** incoming results for the suspect raw lots against the same site's other lots in the same weeks, and against other suppliers of the same material. Recorded incidents at the site add weight.
+- **Hauliers:** do the complaints about the same fault concentrate on one carrier? If not, the haulier gets a low prior, and only the complaint's own haulier is called, to rule out contamination and find loads in transit.
+- **Own plant:** alarms on the affected lots, and failed raw material that was still used (a control gap). Internal teams get a `WorkItem`, never a call.
+- **Customers:** many customers with the same fault rules out misuse. The top 2 by affected lots get a containment call; the rest get written notices.
+
+Only parties marked `contact` or `contain` are called. The dashboard lists everyone else with the evidence that cleared them.
 
 ## Key Cypher
 
@@ -103,7 +136,9 @@ ORDER BY lots DESC, customer LIMIT 25;
 
 Carriers on those shipments: `(sh:Shipment)-[:BY_CARRIER]->(:Carrier)`. Invoice value: `(:Invoice)-[:BILLS]->(sh)`. Supplier: `(r)-[:DELIVERED_UNDER]->(:PurchaseOrder)-[:FROM_SUPPLIER]->(:Supplier)`. Lab evidence: `(r)-[:HAS_RESULT]->(:LabResult {kind: "incoming"})`.
 
-Build a small query library (one Python function per question) rather than letting the model write free Cypher during the demo. The model may still call a read-only `run_cypher` tool for follow-ups.
+Build a small query library (one Python function per question) rather than letting the model write free Cypher during the demo. The model may still call a read-only `run_cypher` tool for follow-ups. The library is in `recourse/graph.py`; `investigate(code)` runs it all and returns one dict. If TuringDB is down, `FixtureGraph` serves the same dict from `data/fixtures/<code>.json` (refresh with `python scripts/snapshot_fixture.py CP-2602`).
+
+TuringDB 3.1 gotchas found while building: `round(x, 2)` and `LIMIT $param` are not supported, so round and slice in Python. An unknown label or property returns 0 rows, not an error.
 
 ## Writing back to TuringDB
 
@@ -118,32 +153,43 @@ Follow `orchestra-datasets/docs/building-agents.md`:
 ## Setup
 
 ```bash
-pip install turingdb
-git clone https://github.com/turing-db/orchestra-datasets && cd orchestra-datasets && ./start.sh
+pip install -r requirements.txt
+git clone https://github.com/turing-db/orchestra-datasets ../orchestra-datasets && (cd ../orchestra-datasets && ./start.sh)
 # graph explorer: http://localhost:8080
-python scripts/queries.py petrochem_ops   # sanity check
+python scripts/check_polyai.py            # PolyAI key works?
+python scripts/run_case.py CP-2602        # one case in the terminal
+uvicorn recourse.app:app --port 8000      # dashboard at http://localhost:8000
 ```
 
 Needs macOS 15+ on Apple silicon or Linux; otherwise `docker compose up -d`. Keep the datasets repo outside this repo or gitignore it.
 
-Environment variables (never commit them): `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_CHANNEL_ID`, PolyAI credentials, `TURINGDB_HOST`, `TURINGDB_PORT`. Keep a `.env.example`.
+Environment variables (never commit them; see `.env.example`): `POLY_API_KEY`, `POLY_REALTIME_URL`, `RECOURSE_VOICE_PARTY`, `POLYAI_OUTBOUND_TOKEN`, `POLYAI_OUTBOUND_HOST`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_CHANNEL_ID`, `TURINGDB_HOST`, `TURINGDB_PORT`. `.env` is gitignored.
 
-## Suggested repo layout
+## Repo layout (built)
 
 ```
 recourse/
-  app.py            FastAPI: start case, SSE stream, approve endpoint, serves dashboard
-  case_runner.py    orchestration: trace, fan out, score, approve, file, write back
-  graph.py          TuringDB client and query library
-  channels/         polyai.py, simulated.py, base.py
-  scoring.py        fault shares and confidence
-  claims.py         claim and notice drafting
-  slack_bot.py      trigger and approval buttons
+  app.py            FastAPI: start case, SSE stream, decision endpoint, serves dashboard
+  case_runner.py    orchestration: trace, narrow, fan out, score, approve, claim, write back
+  graph.py          TuringDB query library and fixture fallback
+  narrowing.py      failed-vs-good comparison; who to call, who is cleared, and why
+  goals.py          questions per party role (fixed ids so answers can be scored)
+  channels/         base.py, simulated.py, polyai_realtime.py, polyai_voice.py, polyai_phone.py
+  scoring.py        fault shares, confidence, evidence ids
+  claims.py         claim and customer notices
   writeback.py      Agent, AgentAction, WorkItem writes
-  static/           dashboard
-data/parties.yaml
+  slack_bot.py      /recourse trigger and approval buttons
+  llm.py, models.py, events.py, config.py
+  static/index.html dashboard
+data/parties.yaml   demo contacts, personas, contract terms
+data/fixtures/      saved graph results for the offline fallback
+scripts/            run_case.py, check_polyai.py, snapshot_fixture.py
 docs/
 ```
+
+## Status
+
+Works and tested against the live graph: trace, narrowing, parallel conversations (scripted), scoring, claim, write-back and review, dashboard over SSE, fixture fallback. Not yet tested live: the PolyAI conversations (the key could not be reached from the build sandbox), the laptop voice call, Slack, and Claude-played parties (needs `ANTHROPIC_API_KEY`).
 
 ## Timeline (today)
 
@@ -160,10 +206,10 @@ Split: Rasal owns voice (PolyAI), the Slack app and the case runner. Shihao owns
 
 ## Design rules for the dashboard (judged by VASA: clarity, trust, specificity, craft, works live)
 
-- One screen tells the story: left, the case timeline; centre, the graph trace; right, the parties with live call status and their fault scores.
+- One screen tells the story: left, the case timeline; centre, the graph trace, the suspects (who is called and who is cleared) and the claim; right, the parties with live call status and their fault scores.
 - One accent colour, one font, consistent spacing. No badges everywhere, no gradients, nothing that looks AI-generated.
-- Every score shows its evidence on hover or click. Trust comes from showing why.
-- Specific numbers on screen: 7 lots, 98 lots, 122 customers, EUR 14.1m, claim amount, deadline.
+- Every score and every suspect shows its evidence on click. Trust comes from showing why, including why a party was not called.
+- Specific numbers on screen: 7 raw lots, 9,760 t, 18 EO lots, 81 finished lots, 226 deliveries, 122 customers, 20 countries, EUR 14.07m, the claim amount, the deadline.
 
 ## Rules for you, the coding agent
 

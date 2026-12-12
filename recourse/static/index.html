@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recourse</title>
+<style>
+  :root { --ink:#1a1d21; --muted:#6b7280; --line:#e5e7eb; --bg:#f7f7f5; --card:#fff; --accent:#1f4fd1; --accent-soft:#eaf0fd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:16px; padding:14px 24px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  header .sub { color:var(--muted); }
+  header .grow { flex:1; }
+  .status { color:var(--muted); font-size:12px; }
+  input { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; width:110px; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  main { display:grid; grid-template-columns: 280px 1fr 400px; gap:16px; padding:16px 24px; height:calc(100vh - 60px); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; overflow:auto; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 12px; font-weight:600; }
+  h3 { font-size:14px; margin:18px 0 8px; }
+  .event { padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .event time { color:var(--muted); font-size:11px; display:block; }
+  .hop { display:flex; gap:12px; align-items:flex-start; padding:8px 0; }
+  .hop .dot { width:10px; height:10px; border-radius:50%; background:var(--accent); margin-top:5px; flex:none; position:relative; }
+  .hop + .hop .dot::before { content:""; position:absolute; left:4px; bottom:10px; width:2px; height:26px; background:var(--line); }
+  .hop .label { color:var(--muted); font-size:12px; }
+  .hop .code { font-weight:600; }
+  .hop .detail { color:var(--muted); }
+  .radius { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:8px; }
+  .stat { border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .stat b { display:block; font-size:20px; font-weight:600; }
+  .stat span { color:var(--muted); font-size:12px; }
+  .suspect { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .suspect .top { display:flex; justify-content:space-between; gap:8px; }
+  .tag { font-size:11px; color:var(--accent); background:var(--accent-soft); padding:2px 8px; border-radius:99px; white-space:nowrap; }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin:8px 0 4px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); }
+  details { margin-top:4px; }
+  summary { cursor:pointer; color:var(--muted); font-size:12px; }
+  details li { color:var(--muted); font-size:12px; margin:3px 0; }
+  .party { border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; }
+  .party .top { display:flex; justify-content:space-between; align-items:center; }
+  .party .state { font-size:12px; color:var(--muted); }
+  .party .state.live::before { content:"● "; color:var(--accent); }
+  .transcript { max-height:170px; overflow:auto; margin-top:8px; border-top:1px solid var(--line); padding-top:6px; }
+  .turn { font-size:12.5px; margin:4px 0; }
+  .turn .who { color:var(--muted); font-size:11px; margin-right:6px; }
+  .turn.agent .who { color:var(--accent); }
+  .score { margin-top:10px; }
+  .score .line { display:flex; justify-content:space-between; font-size:13px; }
+  .claim { border:1px solid var(--accent); border-radius:8px; padding:14px; margin-top:16px; }
+  .claim pre { white-space:pre-wrap; font:12.5px/1.5 inherit; margin:8px 0; color:var(--ink); }
+  .approve { display:flex; gap:8px; align-items:center; margin-top:10px; }
+  .muted { color:var(--muted); }
+  .empty { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recourse</h1>
+  <span class="sub">Finds who caused a failure and gets the money back</span>
+  <span class="grow"></span>
+  <span class="status" id="status"></span>
+  <input id="code" value="CP-2602" aria-label="Complaint code">
+  <button id="start">Start case</button>
+</header>
+<main>
+  <section>
+    <h2>Case timeline</h2>
+    <div id="timeline"><p class="empty">Start a case from a complaint, Slack or a phone call.</p></div>
+  </section>
+  <section>
+    <h2>Trace in TuringDB</h2>
+    <div id="trace"></div>
+    <div id="radius"></div>
+    <div id="suspects"></div>
+    <div id="claim"></div>
+  </section>
+  <section>
+    <h2>Parties</h2>
+    <div id="parties"><p class="empty">The agent only contacts parties the graph cannot clear.</p></div>
+    <div id="scores"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur = x => "EUR " + Math.round(x || 0).toLocaleString("en-GB");
+let source = null, caseId = null, evidence = {};
+
+fetch("/api/status").then(r => r.json()).then(s => {
+  $("status").textContent = `Graph: ${s.graph} · PolyAI: ${s.polyai ? "on" : "off"} · Claude: ${s.claude ? "on" : "off"} · Slack: ${s.slack ? "on" : "off"}`
+    + (s.voice_party ? ` · Live voice: ${s.voice_party}` : "");
+});
+
+$("start").onclick = async () => {
+  const r = await fetch("/api/cases", {method:"POST", headers:{"Content-Type":"application/json"},
+                                       body: JSON.stringify({complaint: $("code").value})});
+  watch((await r.json()).id);
+};
+
+function reset() {
+  ["timeline","trace","radius","suspects","claim","parties","scores"].forEach(id => $(id).innerHTML = "");
+  evidence = {};
+}
+
+function watch(id) {
+  if (source) source.close();
+  reset(); caseId = id;
+  history.replaceState(null, "", "?case=" + id);
+  source = new EventSource(`/api/cases/${id}/events`);
+  source.onmessage = m => handle(JSON.parse(m.data));
+}
+
+function log(ev, text) {
+  const t = new Date(ev.at).toLocaleTimeString("en-GB");
+  $("timeline").insertAdjacentHTML("beforeend", `<div class="event"><time>${t}</time>${esc(text)}</div>`);
+  $("timeline").scrollTop = 1e9;
+}
+
+function partyCard(ev) {
+  const id = "p-" + ev.party.replace(/[^a-z0-9]/gi, "_");
+  let el = document.getElementById(id);
+  if (!el) {
+    $("parties").insertAdjacentHTML("beforeend", `<div class="party" id="${id}">
+      <div class="top"><b>${esc(ev.party_name)}</b><span class="state live">Calling</span></div>
+      <div class="muted" style="font-size:12px">${esc(ev.reason || "")}</div>
+      <div class="transcript"></div><div class="score"></div></div>`);
+    el = document.getElementById(id);
+  }
+  return el;
+}
+
+function evidenceList(ids) {
+  const items = (ids || []).map(i => evidence[i]).filter(Boolean)
+    .map(e => `<li><b>${esc(e.id)}</b> ${esc(e.summary)}</li>`).join("");
+  return items ? `<details><summary>Evidence (${ids.length})</summary><ul>${items}</ul></details>` : "";
+}
+
+function handle(ev) {
+  switch (ev.kind) {
+    case "case_started": log(ev, ev.message); break;
+    case "trace_hop":
+      $("trace").insertAdjacentHTML("beforeend", `<div class="hop"><span class="dot"></span><div>
+        <div class="label">${esc(ev.label)}</div><div class="code">${esc(ev.code)}</div><div class="detail">${esc(ev.detail)}</div></div></div>`);
+      break;
+    case "radius": {
+      const s = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+      $("radius").innerHTML = `<h3>Recall radius</h3><div class="radius">
+        ${s(ev.raw_lots, "contaminated raw lots")}${s(Math.round(ev.raw_tonnes).toLocaleString("en-GB") + " t", "ethylene")}
+        ${s(ev.eo_lots, "ethylene oxide lots")}${s(ev.finished_lots, "finished lots")}
+        ${s(ev.shipments, "deliveries")}${s(ev.customers, "customers")}${s(ev.countries, "countries")}
+        ${s(eur(ev.invoiced_eur).replace("EUR ", "€"), "invoiced")}</div>`;
+      log(ev, "Recall radius traced");
+      break;
+    }
+    case "suspects":
+      ev.suspects.forEach(s => s.evidence.forEach(e => evidence[e.id] = e));
+      $("suspects").innerHTML = "<h3>Who could be at fault, before any call</h3>" + ev.suspects.map(s => `
+        <div class="suspect"><div class="top"><b>${esc(s.name)}</b><span class="tag">${
+          {contact:"Call", contain:"Call for containment", ticket:"Internal ticket", cleared:"Cleared"}[s.decision]}</span></div>
+        <div class="bar"><i style="width:${Math.round(s.prior*100)}%"></i></div>
+        <div class="muted" style="font-size:12px">Graph likelihood ${Math.round(s.prior*100)}%. ${esc(s.reason)}</div>
+        ${evidenceList(s.evidence.map(e => e.id))}</div>`).join("") + `<p class="muted">${esc(ev.message)}</p>`;
+      log(ev, "Suspects ranked from the graph");
+      break;
+    case "call_started": partyCard(ev); log(ev, `Contacting ${ev.party_name} (${ev.channel})`); break;
+    case "call_live": partyCard(ev).querySelector(".state").textContent = "Live voice call"; log(ev, ev.message); break;
+    case "turn": {
+      const tr = partyCard(ev).querySelector(".transcript");
+      tr.insertAdjacentHTML("beforeend", `<div class="turn ${ev.speaker}"><span class="who">${ev.speaker === "agent" ? "Agent" : esc(ev.party_name)}</span>${esc(ev.text)}</div>`);
+      tr.scrollTop = 1e9;
+      break;
+    }
+    case "channel_fallback": log(ev, `${ev.party_name}: ${ev.message}`); break;
+    case "call_ended": {
+      const st = partyCard(ev).querySelector(".state");
+      st.classList.remove("live"); st.textContent = ev.status === "completed" ? "Done" : ev.status;
+      (ev.evidence || []).forEach(e => evidence[e.id] = e);
+      log(ev, `${ev.party_name}: call ended (${Object.keys(ev.answers || {}).length} answers)`);
+      break;
+    }
+    case "scores":
+      Object.assign(evidence, ev.evidence || {});
+      ev.scores.forEach(f => {
+        const html = `<div class="line"><span>Fault share <b>${Math.round(f.share*100)}%</b></span><span>Confidence ${f.confidence.toFixed(2)}</span></div>
+          <div class="bar"><i style="width:${Math.round(f.share*100)}%"></i></div>
+          <div class="muted" style="font-size:12px">${esc(f.rationale)}</div>${evidenceList(f.evidence_ids)}`;
+        const el = document.getElementById("p-" + f.party_sid.replace(/[^a-z0-9]/gi, "_"));
+        if (el) el.querySelector(".score").innerHTML = html;
+        else $("scores").insertAdjacentHTML("beforeend", `<div class="party"><b>${esc(f.party_name)}</b><div class="score">${html}</div></div>`);
+      });
+      log(ev, "Fault scored with evidence");
+      break;
+    case "claim_drafted": {
+      const c = ev.claim;
+      $("claim").innerHTML = `<div class="claim"><div class="top" style="display:flex;justify-content:space-between">
+        <b>Claim against ${esc(c.counterparty)}</b><b>${eur(c.amount_eur)}</b></div>
+        <div class="muted" style="font-size:12px">Reply by ${esc(c.deadline)} · ${esc(c.basis)}${c.uncovered_eur ? ` · ${eur(c.uncovered_eur)} above the cap, referred to insurer` : ""}</div>
+        <pre>${esc(c.text)}</pre><div id="approve-box"></div></div>`;
+      log(ev, ev.message);
+      break;
+    }
+    case "approval_requested":
+      if (!$("approve-box")) $("claim").innerHTML = `<div class="claim"><div id="approve-box"></div></div>`;
+      $("approve-box").innerHTML = `<div class="approve"><span class="muted">${ev.items.map(esc).join("<br>")}</span></div>
+        <div class="approve"><button id="ok">Approve</button><button class="ghost" id="no">Reject</button>
+        <span class="muted">or in Slack · approver: ${esc(ev.approver)}</span></div>`;
+      $("ok").onclick = () => decide("approve"); $("no").onclick = () => decide("reject");
+      log(ev, "Waiting for approval");
+      break;
+    case "approval_decided":
+      if ($("approve-box")) $("approve-box").innerHTML = `<p><b>${ev.decision === "approve" ? "Approved" : esc(ev.decision)}</b> by ${esc(ev.by)}</p>`;
+      log(ev, ev.message); break;
+    case "writeback": case "writeback_failed": case "notices_drafted": case "case_error": case "slack_failed":
+      log(ev, ev.message); break;
+    case "case_closed": log(ev, "Case closed. " + ev.message); source.close(); break;
+  }
+}
+
+async function decide(d) {
+  await fetch(`/api/cases/${caseId}/decision`, {method:"POST", headers:{"Content-Type":"application/json"},
+                                               body: JSON.stringify({decision: d, by: "dashboard"})});
+}
+
+const q = new URLSearchParams(location.search).get("case");
+if (q) watch(q);
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# Demo contacts and contract terms, mapped onto graph nodes by sid.
+# The graph has no phone numbers or supplier contracts, so they live here.
+# channel: simulated | polyai_voice (laptop mic, live) | polyai_phone (needs PolyAI outbound enabled)
+# scripted_answers are used when no ANTHROPIC_API_KEY is set, keyed by question id.
+
+- sid: supplier:halvard
+  role: supplier
+  name: Halvard Olefins
+  channel: simulated          # set to polyai_voice for the judge who plays the supplier
+  phone: "+44..."              # only for polyai_phone
+  persona: >
+    You are Ingrid Solheim, quality manager at Halvard Olefins in Norway. You are polite but careful.
+    You confirm the acetylene converter upset at the Rafnes cracker from 5 to 19 May 2026 when asked directly,
+    and say the incident report is IR-2026-031. You say outgoing acetylene was between 4 and 9 ppm in that window.
+    You admit Norvane was told by email on 21 May, after most deliveries had gone. You do not admit liability on the call
+    and say any claim should go to your commercial team in writing.
+  scripted_answers:
+    incident: "Yes. We had an acetylene converter upset at Rafnes from about 5 to 19 May. The incident report is IR-2026-031."
+    lab_data: "Our outgoing acetylene was between 4 and 9 ppm in that window. I can send the certificates for every delivery."
+    scope: "Teesmouth took seven deliveries in that window. I will check if other customers were affected."
+    notified: "We emailed your purchasing team on 21 May. I accept that was after most of the deliveries had left."
+  contract:
+    basis: "Supply agreement with Halvard Olefins, clause 9: conformity to purchase specification"
+    claim_window_days: 60
+    liability_cap_eur: 2000000
+
+- sid: carrier:2
+  role: carrier
+  name: Ferrovia Chem Rail
+  channel: simulated
+  persona: >
+    You are Marco Bellini, operations dispatcher at Ferrovia Chem Rail. The tank car for DL-809080 was cleaned
+    and certified before loading; its previous cargo was the same grade of MEG. Seals were intact on arrival.
+    You hold no Norvane loads from May to July now; all were delivered.
+  scripted_answers:
+    cleaning: "Yes, the tank car was cleaned and certified before loading. The previous cargo was the same MEG grade."
+    seals: "Seals were intact on arrival. The seal numbers matched the documents."
+    holding: "No. Every Norvane load from May to July has been delivered. Nothing is in transit."
+  contract:
+    basis: "Rail carriage contract, CIM liability rules"
+    claim_window_days: 30
+
+- sid: customer:c9
+  role: customer
+  name: Elvaston Cosmetics
+  channel: simulated
+  persona: >
+    You are Hanne Kjaer, purchasing lead at Elvaston Cosmetics in Denmark. You still hold about 40 tonnes from two
+    July deliveries. About 60 tonnes went into production already. You will quarantine the rest if asked.
+  scripted_answers:
+    stock: "We still hold about 40 tonnes, from two deliveries in July."
+    used: "About 60 tonnes went into production already. None was sold on as raw material."
+    quarantine: "Yes, we will quarantine it today if you confirm in writing."
+
+- sid: customer:c287
+  role: customer
+  name: Pellar Home Care
+  channel: simulated
+  persona: >
+    You are Luca Ferri, quality manager at Pellar Home Care in Italy, a key account. You hold about 25 tonnes.
+    The rest went into finished product. You noticed nothing wrong but want a written notice and a credit.
+  scripted_answers:
+    stock: "About 25 tonnes are still in our tank farm."
+    used: "The rest went into finished product. We noticed nothing wrong in our own tests."
+    quarantine: "Yes, we can hold it. Please send a written notice and tell us about a credit."
+
+# Internal party: gets a ticket (WorkItem in the graph), not a phone call.
+- sid: internal:norvane_incoming_qc
+  role: internal
+  name: Norvane incoming quality control
+  channel: ticket

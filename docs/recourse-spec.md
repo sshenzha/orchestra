@@ -4,14 +4,14 @@ Dec 12, 2026 · @Rasal
 
 ## Summary
 
-Recourse is an AI agent that finds out who in a supply chain caused a failure and gets the money back from them. When a product comes back damaged, a batch fails, a shipment arrives short or a claim is paid, Recourse traces the chain of custody, asks every party involved at the same time by phone and email, scores who is at fault, and files the claim against that party once a human approves.
+Recourse is an AI agent that finds out who in a supply chain caused a failure and gets the money back from them. When a product comes back damaged, a batch fails, a shipment arrives short or a claim is paid, Recourse traces the chain of custody in a graph, compares the failed goods with good ones to narrow down who could be at fault, then calls only the parties the records cannot rule out, in parallel. It scores who is at fault with evidence, and files the claim against that party once a human approves.
 
 - **The problem:** when goods fail, the party who pays is usually the one closest to the customer, not the one who caused it. US retailers expected $849.9 billion of returns in 2025, and handling them costs about 30% of the item's value. Upstream, the median manufacturer recovers only 35% of the warranty cost its suppliers caused.
 - **Why it is not done today:** finding the cause means a person calling a producer, a carrier, a warehouse and an insurer, often in other countries and time zones. That takes days to weeks per case, so low-value cases are written off and high-value cases are settled late.
-- **What changes:** an agent can run the same investigation for cents per case when the data does the work, and for a few pounds when it has to make calls. Grouping thousands of small failures into one claim per cause makes even a £10 return worth pursuing.
+- **What changes:** an agent can run the same investigation for cents per case when the data does the work, and for a few pounds when it has to make calls. The graph does most of the work: it clears parties before anyone is phoned, so calls go only where the records cannot answer. Grouping thousands of small failures into one claim per cause makes even a £10 return worth pursuing.
 - **Who pays:** whoever absorbs the loss today: marketplaces and retailers, manufacturers, shippers and 3PLs, insurers, and the banks and finance teams that carry disputed invoices.
 
-This spec covers what the product does, not how it is built. The tech stack is decided separately.
+This spec covers what the product does, not how it is built. The build is described in [CLAUDE.md](../CLAUDE.md) and [README.md](../README.md).
 
 ## The problem
 
@@ -88,18 +88,19 @@ The last row matters for the design. The accused party is also a customer of Rec
 
 ## How it works
 
-A case moves through eight steps. The agent does the work in parallel; a human only steps in when the agent is unsure or the money is above a set limit.
+A case moves through nine steps. The graph comes first and the phone comes second: the agent only calls a party the records cannot rule out. A human only steps in when the agent is unsure or the money is above a set limit.
 
-&#91;embedded content: Recourse case flow · 8 steps, 1 approval gate\]
+&#91;embedded content: Recourse case flow · 9 steps, 1 approval gate\]
 
 1. **Failure arrives.** A return, complaint, damaged delivery, short shipment, failed lab test, warranty claim or paid insurance claim enters from any channel: a marketplace returns feed, ERP, QMS, email, Slack, a phone call, or an API.
 2. **Group by cause.** Failures that share a lot, SKU, supplier, lane, carrier, warehouse or time window are grouped into one case. This is what makes £10 returns economic: the agent pursues the group, not the parcel.
 3. **Trace the chain.** The agent builds the chain of custody from the company's records: which raw materials, lots, plants, shipments, carriers, warehouses and customers the goods passed through, and which contract governs each hand-off.
-4. **Ask every party.** The agent contacts each party in the chain at the same time by voice call, email or portal, in their language. It asks for specific evidence: lab results, proof of delivery, temperature logs, packing records, photos.
-5. **Score the fault.** Each candidate cause gets a share of fault and a confidence score, with the evidence behind it. Shared fault is allowed.
-6. **Human approves** when confidence is below the threshold, the amount is above the limit, or the party is a key account. Approval happens in Slack, Teams or the dashboard.
-7. **File the claim and track to cash.** The agent files the claim, chargeback, debit note or subrogation demand in the format and within the deadline of that party's contract, then chases it until paid, credited or closed.
-8. **Learn the pattern.** The outcome is written back to the graph, so the next similar failure is attributed faster and the supplier or carrier gets a scorecard.
+4. **Narrow the suspects.** Before anyone is called, the agent compares the failed goods with good goods that went through the same chain. Whatever the failed goods share and the good ones do not is the suspect: the same raw-material lot, the same supplier site, the same carrier, the same warehouse, the same plant alarm. Each party gets a likelihood from the records alone, and one of four decisions: call to find the cause, call for containment (who still holds stock), open an internal ticket, or cleared with no call.
+5. **Ask only the parties left.** The agent contacts the shortlist at the same time by voice call, email or portal, in their language. It asks each one for specific evidence: lab results, proof of delivery, temperature logs, packing records, photos. Internal teams get a work item, not a phone call. Parties the graph cleared are listed with the reason they were not called.
+6. **Score the fault.** Each candidate cause gets a share of fault and a confidence score, with the graph and call evidence behind it. Shared fault is allowed.
+7. **Human approves** when confidence is below the threshold, the amount is above the limit, or the party is a key account. Approval happens in Slack, Teams or the dashboard.
+8. **File the claim and track to cash.** The agent files the claim, chargeback, debit note or subrogation demand in the format and within the deadline of that party's contract, then chases it until paid, credited or closed.
+9. **Learn the pattern.** The outcome is written back to the graph, so the next similar failure is attributed faster and the supplier or carrier gets a scorecard.
 
 ## Functional requirements
 
@@ -129,7 +130,9 @@ Ten modules make up the product. Each requirement has an ID so it can be tracked
 | F3.3 | Chain of custody | Name missing records instead of guessing (for example, no proof of delivery for a shipment) | Must |
 | F4.1 | Hypotheses | List candidate causes ranked by prior likelihood from history and the evidence on file | Must |
 | F4.2 | Hypotheses | Decide which parties must be asked and what evidence each must provide | Must |
-| F5.1 | Outreach | Contact all needed parties at the same time by voice, email or portal, using the contact on file | Must |
+| F4.3 | Hypotheses | Compare failed goods with good goods from the same chain (same site, same weeks, other sources, other carriers) and give each party a likelihood before any call | Must |
+| F4.4 | Hypotheses | Give each party a decision: call for cause, call for containment, internal ticket, or cleared; show why each cleared party is not called | Must |
+| F5.1 | Outreach | Contact only the parties the graph cannot clear, at the same time, by voice, email or portal, using the contact on file | Must |
 | F5.2 | Outreach | Speak and write in the party's language and business hours; retry on no answer; switch channel after set attempts | Must |
 | F5.3 | Outreach | Disclose that the caller is an AI agent and that the call is recorded, at the start of every call | Must |
 | F5.4 | Outreach | Capture answers as structured fields plus the transcript, recording and any files uploaded | Must |
@@ -157,11 +160,13 @@ The agent never files a claim it cannot explain. Each case carries three numbers
 - **Confidence** per share, from 0 to 1, lowered when evidence is missing or parties disagree.
 - **Value at stake**, the recoverable amount after contract caps and allowances.
 
-Default rule for the demo: auto-file when confidence is at least 0.85 and value is under £5,000; otherwise ask a human.
+Default rule for the demo: auto-file when confidence is at least 0.85 and value is under EUR 5,000; otherwise ask a human. Any party with a share above zero and confidence below 0.85 also goes to a human.
+
+Confidence comes from two sources, and the dashboard shows both. Graph evidence sets the starting point (for example, failed incoming tests on the suspect lots while the same site's other lots passed). Call answers raise or lower it (for example, the supplier confirms the incident, or denies it, which sends the case to a human).
 
 ### Channels
 
-Voice is used for parties outside the company who do not answer email, for urgent containment, and when a party is in another time zone or language. Email and portals carry the claim itself and the documents. Slack and Teams are for the company's own people: approvals, alerts and asking the agent to start a case.
+Voice is used for parties outside the company who do not answer email, for urgent containment, and when a party is in another time zone or language. It is used only after the graph step, and only for parties the records cannot rule out. Email and portals carry the claim itself and the documents. Slack and Teams are for the company's own people: approvals, alerts and asking the agent to start a case. Internal teams get a work item in their own system, not a call.
 
 ## Use cases and demo scenarios
 
@@ -171,9 +176,14 @@ Three scenarios run on the sponsor's TuringDB datasets today, and one shows the 
 
 Data: `petrochem_ops`, Norvane Chemicals. In May 2026 a converter upset at the Halvard Rafnes cracker, a tier-2 site behind supplier Halvard Olefins, put acetylene into ethylene delivered to the Teesmouth plant.
 
-- **What the trace finds:** 7 contaminated raw-material lots (about 9,760 tonnes) fed 98 finished lots, shipped in 226 deliveries to 122 customers in 20 countries, invoiced at about €14.1 million.
-- **What the agent does:** calls Halvard Olefins for the cracker incident record and its lab data, calls the five hauliers to check whether any loads are still in transit or held, and calls the top affected customers to confirm stock on hand and whether it has been used.
-- **The decision:** fault sits with the supplier, upstream of Norvane. The agent drafts the recovery claim against Halvard Olefins under the supply contract, and the customer remedies Norvane owes. The quality lead approves in Slack.
+- **The trigger:** complaint CP-2602 from Brennmoor PET (Germany), "Yellowish colour in received product", on delivery DL-809080 carried by Ferrovia Chem Rail.
+- **What the trace finds:** 7 contaminated raw-material lots (about 9,760 tonnes, received 6 to 19 May) fed 18 ethylene oxide lots and 81 finished lots, shipped in 226 deliveries to 122 customers in 20 countries, invoiced at about €14.07 million. (An earlier draft said 98 finished lots; the graph returns 81.)
+- **What the graph rules out before any call:**
+  - The 7 suspect lots failed the incoming acetylene test (4.8 to 8.6 ppm, 6.4 on average). The same cracker's other 51 lots in the same weeks passed at about 0.8 ppm, and the other two crackers passed every test. The cause is one supplier site in one window.
+  - 7 colour complaints that trace to these lots, from 7 customers, came through 5 different hauliers, so transport is not the shared cause.
+  - No plant alarm is linked to the complaint lots, so the plant did not cause it. But the failed ethylene was still used, so Norvane's incoming quality control has a share.
+- **Who the agent contacts, in parallel:** Halvard Olefins for the incident record and lab data; Ferrovia Chem Rail, the complaint's haulier, to rule out a dirty tank car and find loads in transit; the two customers with the most affected lots (Elvaston Cosmetics, Pellar Home Care) for stock on hand. Norvane's incoming QC team gets a work item. Not called: the other 4 hauliers and the other 120 customers, who get written notices.
+- **The decision:** Halvard Olefins 90% (confidence 0.92), Norvane incoming QC 10% (0.61), Ferrovia Chem Rail 0% (0.88). The agent drafts the claim against Halvard Olefins under the supply contract: the ethylene price plus the customer remedies, capped at the EUR 2 million liability limit, with the EUR 6.9 million above the cap referred to the insurer. It also drafts the customer notices. The low-confidence internal share and the large claim go to the quality manager in Slack.
 - **Today vs Recourse:** in the dataset, a complaint takes a median of about 8 days from logging to an agreed remedy. The demo runs the same trace and outreach in minutes.
 
 ### Scenario 2: reefer failure to a cargo claim (logistics and insurance)
@@ -192,17 +202,19 @@ Data: `insurance_claims`, Harbourline Mutual, which holds 624 subrogation files 
 
 Not in the datasets; a generated dataset is needed. A marketplace sees 4,000 returns of one kettle over six weeks, reason "arrived damaged".
 
-- **Grouping:** the agent finds 80% of the damaged returns went through one fulfilment centre and one inbound carrier lane; the factory lot is the same as undamaged units shipped elsewhere.
+- **Grouping and narrowing:** the agent finds 80% of the damaged returns went through one fulfilment centre and one inbound carrier lane; the factory lot is the same as undamaged units shipped elsewhere. The factory is cleared by the records and is not called.
+- **Calls:** only the carrier on that lane, for its damage and handling records. The fulfilment centre is internal, so it gets a ticket, not a call.
 - **Decision:** fault points to the carrier lane, not the brand. The marketplace files one claim against the carrier and stops charging the brand's damage allowance for that lane.
 - **Why it matters:** a single £10 return was never worth a call. 3,200 grouped returns at £25 each is an £80,000 claim.
 
 ### Live demo script (3 minutes)
 
-1. A judge plays an angry customer and calls in about off-colour MEG from Teesmouth, or a Slack message starts the case.
+1. Complaint CP-2602 about off-colour MEG starts the case, from the dashboard or a Slack message.
 2. The dashboard shows the graph trace growing from the complaint to the lot, back to the contaminated ethylene and the supplier, then forward to every other customer who got product from it.
-3. Four calls start at once. One goes to a judge's phone, playing the supplier.
-4. Fault scores appear with evidence. One is below threshold and goes to Slack for approval.
-5. The approver taps Approve. The claim, the customer notices and the audit record are written back to the graph.
+3. The suspects panel shows what the graph ruled out before any call: one cracker and one window, not the hauliers, not the plant. It lists who will not be called and why.
+4. Four conversations start at once, and only with the parties left. One is live: the agent speaks through the laptop and a judge plays Halvard Olefins' quality manager.
+5. Fault scores appear with evidence. The internal share is below threshold and the claim is large, so both go to Slack for approval.
+6. The approver taps Approve. The claim, the customer notices and the audit record are written back to the graph.
 
 ## Edge cases, security and compliance
 
@@ -219,6 +231,9 @@ A wrong claim costs a relationship, so the agent is built to hold back when it i
 | Parties give conflicting answers | Holds the case, shows both answers side by side, sends it to a human |
 | A party does not answer | Retries in business hours, switches channel, then escalates to the account owner before the deadline |
 | A party asks for a human | Hands over to the named owner with the full case summary |
+| The graph clears a party | Does not call it; lists it on the case with the evidence that cleared it |
+| The suspect is an internal team | Opens a work item for that team instead of calling; its share stays low-confidence until someone answers |
+| A call fails or the voice service is down | Retries on another channel; the timeline shows the switch; the case never stalls on one call |
 | Contract caps liability (for example per-kilo limits on freight) | Claims up to the cap, shows the uncovered remainder, suggests the insurer |
 | The claim window is about to close | Files a protective claim with the evidence so far, then adds to it |
 | The counterparty disputes | Answers with evidence; if still disputed, routes to a human with a negotiation brief |
@@ -247,7 +262,7 @@ A wrong claim costs a relationship, so the agent is built to hold back when it i
 
 ## Competition and whitespace
 
-Recovery software exists, but each tool works one hand-off in one direction from documents already on file. None of the ones reviewed here investigates across the whole chain by talking to every party, then decides who is at fault.
+Recovery software exists, but each tool works one hand-off in one direction from documents already on file. None of the ones reviewed here investigates across the whole chain, first in the records and then by talking to the parties the records cannot rule out, and then decides who is at fault.
 
 | Category | Examples | What they do | What they do not do |
 | --- | --- | --- | --- |
@@ -278,9 +293,9 @@ Recourse is paid out of money it recovers, so the buyer carries no risk before v
 
 Most cases never need a call. The agent works in three tiers and stops at the cheapest one that reaches a confident answer.
 
-1. **Data only:** grouping and tracing from records. Target cost: pennies per event.
+1. **Data only:** grouping, tracing and narrowing from records. This tier decides who never gets contacted. Target cost: pennies per event.
 2. **Written outreach:** email or portal requests for evidence. Target cost: under £1 per case.
-3. **Voice:** parallel calls when parties do not respond or the case is urgent or large. Target cost: a few pounds per group, not per item.
+3. **Voice:** parallel calls, only to the parties the graph cannot clear, when they do not respond in writing or the case is urgent or large. Target cost: a few pounds per group, not per item. In the hero demo the graph cuts 5 hauliers and 122 customers down to 4 calls.
 
 ### Worked examples (illustrative assumptions, not forecasts)
 
