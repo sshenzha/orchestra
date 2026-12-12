@@ -6,6 +6,8 @@
 <title>Recourse</title>
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
 <style>
   :root {
     --bg: #F6F5F1; --raise: #FFFFFF; --line: #E4E2DB; --edge: #D2CFC7; --trace: #8F8C84; --node: #FFFFFF; --ring: #4A4843;
@@ -274,6 +276,88 @@
     .rail { border-left: 0; border-top: 1px solid var(--line); }
     .convo { max-height: 420px; }
   }
+
+  /* ================= Microsoft AI-inspired theme (overrides only; layout and logic unchanged) ================= */
+  :root {
+    --bg: #FAF8F3; --raise: #FFFFFF; --line: #ECE6DA; --edge: #DCD3C3; --trace: #A39A8A; --node: #FFFFFF; --ring: #4F483E;
+    --text: #191919; --muted: #6F675B; --faint: #B9B0A1;
+    --accent: #2F5F8A;
+    --sand: #E9CFA4; --sky: #8FA9C0;
+    --serif: "Instrument Serif", "Segoe Serif", Georgia, serif;
+    --font: "Segoe Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    --shadow: 0 1px 2px rgba(40, 30, 10, .04), 0 18px 40px -12px rgba(60, 45, 20, .12);
+  }
+  body { grid-template-rows: 68px minmax(0, 1fr); font-size: 14.5px; letter-spacing: .005em; }
+  .top { position: relative; z-index: 5; gap: 22px; padding: 0 28px; border-bottom: 1px solid rgba(25, 25, 25, .06);
+         background: rgba(250, 248, 243, .78); backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px); }
+  .word { font-family: var(--serif); font-size: 26px; font-weight: 400; letter-spacing: -.02em; }
+  .word i { width: 9px; height: 9px; background: linear-gradient(135deg, var(--sky), var(--sand)); box-shadow: 0 0 0 4px rgba(143, 169, 192, .18); }
+  nav.views { gap: 4px; margin-left: 18px; padding: 4px; background: rgba(25, 25, 25, .04); border-radius: 999px; }
+  nav.views a { height: 34px; padding: 0 16px; border-radius: 999px; font-size: 13.5px; }
+  nav.views a[aria-current="page"] { background: var(--raise); box-shadow: 0 1px 3px rgba(40, 30, 10, .12); }
+  nav.views .count { min-width: 18px; height: 18px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+  button { height: 38px; padding: 0 20px; border-radius: 999px; font-size: 13.5px; font-weight: 500; letter-spacing: .01em;
+           transition: transform .15s ease, box-shadow .2s ease, background .2s ease; }
+  button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 18px -8px rgba(25, 25, 25, .35); }
+  button.go { background: var(--text); border-color: var(--text); color: #FFFBF3; }
+  button.ghost { background: #FFFBF3; border-color: var(--edge); color: var(--text); }
+  .picker > button { height: 40px; border-radius: 999px; padding: 0 16px; background: var(--raise); border-color: var(--line); box-shadow: 0 1px 2px rgba(40, 30, 10, .05); }
+  .pop { border-radius: 22px; box-shadow: var(--shadow); padding-top: 4px; }
+  .pop input { border-radius: 999px; height: 38px; padding: 0 16px; }
+  .pop .opt { border-radius: 12px; padding: 8px 10px; }
+  .page { background:
+            radial-gradient(1100px 420px at 12% -8%, rgba(143, 169, 192, .45), transparent 60%),
+            radial-gradient(900px 380px at 88% -12%, rgba(233, 207, 164, .55), transparent 62%),
+            var(--bg); }
+  .wrap { max-width: 1160px; padding: 64px 40px 96px; }
+  .ph { font-family: var(--serif); font-size: 64px; line-height: 1; font-weight: 400; letter-spacing: -.035em; }
+  .lede { font-size: 17px; margin-top: 14px; color: #4F483E; }
+  .sh { font-size: 11.5px; letter-spacing: .12em; margin: 56px 0 14px; }
+  .empty { border-top: 0; padding: 36px 28px; background: rgba(255, 255, 255, .6); border-radius: 24px; }
+  .rows { margin-top: 36px; padding: 8px 28px; background: var(--raise); border-radius: 28px; box-shadow: var(--shadow); }
+  .rows .r { padding: 20px 0; border-top-color: var(--line); transition: background .2s; }
+  .rows .r.h { padding: 14px 0 10px; }
+  .rows a.r:hover { background: linear-gradient(90deg, transparent, rgba(143, 169, 192, .08), transparent); }
+  .rows .t { font-size: 15px; font-weight: 500; }
+  .rows .num { font-family: var(--serif); font-size: 22px; letter-spacing: -.01em; }
+  .st { font-size: 12.5px; font-weight: 500; padding: 4px 12px; border-radius: 999px; background: rgba(25, 25, 25, .04); align-items: center; width: max-content; }
+  .st.waiting { background: rgba(47, 95, 138, .1); }
+  .seg { border-radius: 999px; padding: 4px; }
+  .seg button { border-radius: 999px; height: 32px; }
+  .seg button:hover { transform: none; box-shadow: none; }
+  .task { margin-top: 20px; padding: 30px 34px 28px; border: 0; border-radius: 28px; box-shadow: var(--shadow); }
+  .task h3 { font-family: var(--serif); font-size: 32px; font-weight: 400; letter-spacing: -.02em; margin: 12px 0 4px; }
+  .task .why { font-size: 15px; }
+  .decide textarea { border-radius: 16px; padding: 12px 16px; background: #FFFBF3; }
+  .head { left: 40px; top: 34px; }
+  .kicker { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  h1 { font-family: var(--serif); font-size: 46px; line-height: 1.04; font-weight: 400; letter-spacing: -.03em; max-width: 22ch; }
+  .figs { gap: 12px 14px; margin-top: 22px; }
+  .figs div { padding: 12px 18px 10px; background: rgba(255, 255, 255, .78); border-radius: 18px; box-shadow: 0 1px 2px rgba(40, 30, 10, .05);
+              backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .figs b { font-family: var(--serif); font-size: 30px; }
+  .canvas { background:
+              radial-gradient(800px 500px at 0% 100%, rgba(233, 207, 164, .28), transparent 60%),
+              radial-gradient(700px 500px at 100% 0%, rgba(143, 169, 192, .22), transparent 60%), var(--bg); }
+  .foot { left: 40px; }
+  .inspect { border: 0; border-radius: 24px; box-shadow: var(--shadow); padding: 22px 24px; }
+  .inspect h3 { font-family: var(--serif); font-size: 24px; font-weight: 400; }
+  .rail { border-left: 0; background: #F3EFE6; padding: 14px; gap: 12px; }
+  .block { border-bottom: 0; background: var(--raise); border-radius: 22px; padding: 22px 24px; box-shadow: 0 1px 2px rgba(40, 30, 10, .05); }
+  .status { font-family: var(--serif); font-size: 28px; font-weight: 400; letter-spacing: -.02em; }
+  .status time { font-family: var(--font); }
+  .stages li i { height: 4px; border-radius: 999px; }
+  .claim .amt { font-family: var(--serif); font-size: 46px; letter-spacing: -.03em; }
+  .fault .bar { height: 6px; border-radius: 999px; }
+  .fault .bar i { border-radius: 999px; background: linear-gradient(90deg, var(--sky), var(--accent)); }
+  .turn { padding: 10px 14px; margin: 6px 0; border-radius: 16px; background: #FAF8F3; }
+  .turn.party { background: rgba(143, 169, 192, .14); }
+  .turn.sys { background: transparent; padding: 4px 2px; }
+  .n.agent .c { fill: var(--accent); }
+  .rows, .task, .block, .figs div { animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { .rows, .task, .block, .figs div { animation: none; } }
+  @media (max-width: 900px) { .ph { font-size: 44px; } h1 { font-size: 32px; } .rail { padding: 10px; } }
 </style>
 </head>
 <body>
