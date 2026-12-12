@@ -1,6 +1,6 @@
 # Hackathon context
 
-Notes from the Orchestra hackathon kickoff, 12 Dec 2026. The product spec is in [recourse-functional-spec.md](recourse-functional-spec.md).
+Notes from the Orchestra hackathon kickoff, 12 Dec 2026. The product spec is in [recourse-spec.md](recourse-functional-spec.md).
 
 ## Architecture (whiteboard)
 
