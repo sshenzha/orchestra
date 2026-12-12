@@ -1,0 +1,37 @@
+id: order_return_recovery
+business: Larkspur Market (illustrative)
+name: Order return recovery
+description: >
+  ILLUSTRATIVE, stub data. A marketplace customer returns a damaged parcel. Look up the order, read the return
+  reason, check the carrier's scans, group returns by cause and recover the total from the carrier once a person
+  approves.
+trigger_keywords: [return, refund, parcel, marketplace, broken, crushed, seller, order]
+steps:
+  - id: lookup
+    name: Look up the order
+    action: order_lookup
+  - id: reason
+    name: Read the return reason
+    action: order_return_reason
+    depends_on: [lookup]
+    assignee_role: returns agent
+  - id: scans
+    name: Check the carrier scans
+    action: order_carrier_scans
+    depends_on: [lookup]
+  - id: group
+    name: Group returns by cause
+    action: order_group_by_cause
+    depends_on: [reason, scans]
+  - id: approve_recovery
+    name: Approve the recovery claim
+    action: human_review
+    inputs: {summarise: [reason, scans, group], ask: "Approve claiming the grouped returns from the carrier."}
+    depends_on: [group]
+    requires_human: true
+    assignee_role: finance manager
+  - id: file
+    name: File the recovery claim
+    action: order_file_recovery
+    depends_on: [approve_recovery]
+    inputs: {approval_step: approve_recovery}

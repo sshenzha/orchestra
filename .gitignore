@@ -11,3 +11,5 @@ orchestra-datasets/
 .pytest_cache/
 .ruff_cache/
 data/call_logs/
+data/*.db
+data/*.db-*

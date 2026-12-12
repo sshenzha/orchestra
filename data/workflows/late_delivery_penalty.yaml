@@ -1,0 +1,41 @@
+id: late_delivery_penalty
+business: Norvane Chemicals
+name: Late delivery penalty
+description: >
+  A customer invokes the on-time clause. Trace the late delivery to the plant event behind it (the K-210
+  compressor trip after deferred maintenance), size the contract penalties, raise internal work items and get
+  a manager to approve the penalty position before writing the audit trail.
+trigger_keywords: [late, delay, on-time, on time, overdue, penalty, penalties, k-210, compressor, deferred maintenance]
+steps:
+  - id: trace
+    name: Trace the late delivery
+    action: trace_complaint
+  - id: narrow
+    name: Narrow the suspects
+    action: narrow_suspects
+    depends_on: [trace]
+  - id: penalty
+    name: Size the penalty exposure
+    action: penalty_exposure
+    depends_on: [trace]
+  - id: work_items
+    name: Raise internal work items
+    action: raise_work_items
+    depends_on: [narrow]
+    assignee_role: maintenance manager
+  - id: score
+    name: Score fault
+    action: score_fault
+    depends_on: [narrow]
+  - id: approve_penalty
+    name: Approve the penalty position
+    action: human_review
+    inputs: {summarise: [penalty, work_items, score], ask: "Approve crediting the contract penalties and the maintenance actions."}
+    depends_on: [penalty, work_items, score]
+    requires_human: true
+    assignee_role: operations manager
+  - id: audit
+    name: Write the audit trail
+    action: write_audit
+    depends_on: [approve_penalty]
+    inputs: {approval_step: approve_penalty}

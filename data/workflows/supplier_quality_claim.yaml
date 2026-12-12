@@ -1,0 +1,46 @@
+id: supplier_quality_claim
+business: Norvane Chemicals
+name: Supplier quality claim
+description: >
+  A customer complains about off-spec product. Trace the batch in the graph to the raw material and supplier,
+  narrow the suspects by comparing failed goods with good ones, contact only the parties the graph cannot clear,
+  score fault, get approval, draft the recovery claim and write the audit trail.
+trigger_keywords: [yellow, colour, color, contamin, off-spec, off spec, quality, purity, hazy, haze, acetylene, ethylene, meg, pet, glycol, specification, odour]
+steps:
+  - id: trace
+    name: Trace the chain of custody
+    action: trace_complaint
+  - id: narrow
+    name: Narrow the suspects
+    action: narrow_suspects
+    depends_on: [trace]
+  - id: contact
+    name: Contact parties in parallel
+    action: contact_parties
+    depends_on: [narrow]
+    skip_if: narrow.to_call_count == 0
+    # Calls only produce verbal evidence (capped at 0.6); their weight is judged in scoring, not here.
+    confidence_threshold: 0.5
+    assignee_role: quality manager
+  - id: score
+    name: Score fault
+    action: score_fault
+    depends_on: [contact]
+    assignee_role: quality manager
+  - id: approve_claim
+    name: Approve the claim
+    action: propose_claim
+    depends_on: [score]
+    requires_human: true
+    assignee_role: quality manager
+    skip_if: score.external_share == 0
+  - id: draft_claim
+    name: Draft the claim and notices
+    action: draft_claim
+    depends_on: [approve_claim]
+    inputs: {approval_step: approve_claim}
+  - id: audit
+    name: Write the audit trail
+    action: write_audit
+    depends_on: [draft_claim]
+    inputs: {approval_step: approve_claim}

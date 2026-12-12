@@ -19,6 +19,7 @@ from .case_runner import CaseRunner
 from .config import ROOT, get_settings
 from .graph import connect
 from .narrowing import classify
+from .workflows import api as workflows_api
 
 STATIC = ROOT / "recourse" / "static"
 state: dict = {}
@@ -30,6 +31,7 @@ async def lifespan(app: FastAPI):
     graph = connect(settings)
     runner = CaseRunner(settings, graph)
     state.update(settings=settings, runner=runner, graph=graph)
+    workflows_api.init(runner)  # SQLite at data/recourse.db, seeded from data/workflows/*.yaml
     slack_task = None
     if settings.has_slack:
         try:
@@ -52,6 +54,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Recourse", lifespan=lifespan)
+app.include_router(workflows_api.router)
 
 
 class StartCase(BaseModel):
@@ -226,7 +229,8 @@ def case_facts(case, approval_timeout_s: float) -> dict:
             f["notices"] = len(ev.get("notices") or [])
         elif kind == "approval_requested":
             f["approval"] = {"items": ev.get("items") or [], "approver": ev.get("approver", ""),
-                             "department": "Quality", "requested_at": ev["at"]}
+                             "department": ev.get("department", "Quality"), "requested_at": ev["at"]}
+            f["decision"] = None  # a workflow can ask again after an earlier decision
             f["stage"] = "approve"
         elif kind == "note_added":
             f["notes"].append({"by": ev.get("by", ""), "text": ev.get("text", ""), "at": ev["at"]})
