@@ -1,0 +1,421 @@
+{
+ "complaint": {
+  "sid": "complaint:1",
+  "code": "CP-2601",
+  "text": "Hazy diethylene glycol, water 0.11 percent against our incoming limit of 0.10 percent",
+  "received_on": "2026-10-01",
+  "status": "open",
+  "customer_sid": "customer:tessaro",
+  "customer": "Tessaro Fibres",
+  "country": "IT",
+  "customer_size": "key",
+  "shipment_sid": "ship:10749",
+  "shipment": "DL-810749",
+  "shipped_on": "2026-09-29",
+  "late": false,
+  "quantity": 249.1,
+  "carrier_sid": "carrier:1",
+  "carrier": "Nordline Bulk",
+  "carrier_mode": "road tanker",
+  "account_manager": "Grace Ueda",
+  "invoice": "INV-910749",
+  "invoice_eur": 178895.16,
+  "order_code": "SO-108522",
+  "order_penalty_eur": null,
+  "ordered_qty": 249.1,
+  "unit_price": 702.1974226212915,
+  "requested_on": "2026-10-08",
+  "plant_sid": "plant:WH",
+  "plant": "Norvane Westhaven glycol plant",
+  "site": "Tessaro Fibres site 3",
+  "site_country": "NL",
+  "sds": "SDS-DEG_TG-EU-NL",
+  "sds_language": "nl",
+  "sds_jurisdiction": "EU",
+  "coa": "COA-810749",
+  "coa_issued_on": "2026-09-29"
+ },
+ "lots": [
+  {
+   "sid": "lot:DEGTG-WH-2608-0252",
+   "code": "DEGTG-WH-2608-0252",
+   "produced_on": "2026-08-11",
+   "concession": true,
+   "grade": "DEG technical grade"
+  }
+ ],
+ "path": [
+  {
+   "lot": "DEGTG-WH-2608-0252",
+   "lot_sid": "lot:DEGTG-WH-2608-0252",
+   "mid_lot": "EO-WH-20260811",
+   "mid_sid": "lot:WH-EO-2026-08-11",
+   "mid_selectivity": 88.19,
+   "raw_lot": "RM-00126",
+   "raw_sid": "rawlot:126",
+   "substance": "Ethylene",
+   "tonnes": 1469.08,
+   "received_on": "2026-08-10",
+   "parameter": "Acetylene",
+   "value": 0.658,
+   "unit": "ppm",
+   "result": "pass",
+   "site_sid": "ssite:halvard:0",
+   "site": "Halvard Rafnes cracker",
+   "site_kind": "steam cracker",
+   "incident": "Acetylene converter upset, May 2026",
+   "supplier_sid": "supplier:halvard",
+   "supplier": "Halvard Olefins",
+   "supplier_country": "NO"
+  },
+  {
+   "lot": "DEGTG-WH-2608-0252",
+   "lot_sid": "lot:DEGTG-WH-2608-0252",
+   "mid_lot": "EO-WH-20260810",
+   "mid_sid": "lot:WH-EO-2026-08-10",
+   "mid_selectivity": 86.17,
+   "raw_lot": "RM-00572",
+   "raw_sid": "rawlot:572",
+   "substance": "Ethylene",
+   "tonnes": 1558.04,
+   "received_on": "2026-08-01",
+   "parameter": "Acetylene",
+   "value": 0.475,
+   "unit": "ppm",
+   "result": "pass",
+   "site_sid": "ssite:rheinmark:0",
+   "site": "Rheinmark Wesseling cracker",
+   "site_kind": "steam cracker",
+   "incident": null,
+   "supplier_sid": "supplier:rheinmark",
+   "supplier": "Rheinmark Olefin",
+   "supplier_country": "DE"
+  },
+  {
+   "lot": "DEGTG-WH-2608-0252",
+   "lot_sid": "lot:DEGTG-WH-2608-0252",
+   "mid_lot": "EO-WH-20260811",
+   "mid_sid": "lot:WH-EO-2026-08-11",
+   "mid_selectivity": 88.19,
+   "raw_lot": "RM-01142",
+   "raw_sid": "rawlot:1142",
+   "substance": "Oxygen",
+   "tonnes": 1612.9,
+   "received_on": "2026-07-29",
+   "parameter": null,
+   "value": null,
+   "unit": null,
+   "result": null,
+   "site_sid": "ssite:aircore:0",
+   "site": "Aircore Europoort ASU",
+   "site_kind": "air separation unit",
+   "incident": null,
+   "supplier_sid": "supplier:aircore",
+   "supplier": "Aircore Gases",
+   "supplier_country": "NL"
+  },
+  {
+   "lot": "DEGTG-WH-2608-0252",
+   "lot_sid": "lot:DEGTG-WH-2608-0252",
+   "mid_lot": "EO-WH-20260810",
+   "mid_sid": "lot:WH-EO-2026-08-10",
+   "mid_selectivity": 86.17,
+   "raw_lot": "RM-01147",
+   "raw_sid": "rawlot:1147",
+   "substance": "Oxygen",
+   "tonnes": 1654.51,
+   "received_on": "2026-08-08",
+   "parameter": null,
+   "value": null,
+   "unit": null,
+   "result": null,
+   "site_sid": "ssite:aircore:0",
+   "site": "Aircore Europoort ASU",
+   "site_kind": "air separation unit",
+   "incident": null,
+   "supplier_sid": "supplier:aircore",
+   "supplier": "Aircore Gases",
+   "supplier_country": "NL"
+  }
+ ],
+ "release_fails": [
+  {
+   "lot_sid": "lot:DEGTG-WH-2608-0252",
+   "lot": "DEGTG-WH-2608-0252",
+   "parameter": "Water",
+   "value": 0.1151,
+   "unit": "wt %",
+   "limit_low": null,
+   "limit_high": 0.1
+  }
+ ],
+ "deviations": [
+  {
+   "code": "DEV-26002",
+   "name": "Water above limit after vacuum loss on C-425, lot DEGTG-WH-2608-0252",
+   "severity": "major",
+   "lot": "DEGTG-WH-2608-0252",
+   "alarm_sid": "alarm:WH-2608-vacuum",
+   "alarm": "AL-WH-260810-01"
+  }
+ ],
+ "lot_alarms": [
+  {
+   "sid": "alarm:WH-2608-vacuum",
+   "code": "AL-WH-260810-01",
+   "name": "Loss of vacuum on drying column C-425",
+   "cause": "Vacuum pump seal leak, standby pump slow to hold",
+   "started_at": "2026-08-10T14:20:00",
+   "ended_at": "2026-08-11T03:05:00",
+   "lot": "DEGTG-WH-2608-0252",
+   "equipment_sid": "equip:WH:C-425",
+   "tag": "C-425",
+   "equipment": "Column C-425"
+  }
+ ],
+ "nonconformances": [
+  {
+   "code": "NC-2026-031",
+   "root_cause": "Vacuum loss on drying column C-425; lots released under concession without quality manager signature",
+   "status": "open",
+   "site_sid": null
+  }
+ ],
+ "delay_events": [],
+ "same_fault_carriers": [
+  {
+   "sid": "carrier:1",
+   "name": "Nordline Bulk",
+   "complaints": 1
+  }
+ ],
+ "carrier_volumes": [
+  {
+   "sid": "carrier:3",
+   "name": "Kestrel Haulage",
+   "shipments": 2444
+  },
+  {
+   "sid": "carrier:4",
+   "name": "Bluewater ISO Logistics",
+   "shipments": 1547
+  },
+  {
+   "sid": "carrier:5",
+   "name": "Albion Drum Freight",
+   "shipments": 1509
+  },
+  {
+   "sid": "carrier:1",
+   "name": "Nordline Bulk",
+   "shipments": 2541
+  },
+  {
+   "sid": "carrier:0",
+   "name": "Rijnvaart Tankers",
+   "shipments": 1003
+  },
+  {
+   "sid": "carrier:6",
+   "name": "Seaward Chemical Shipping",
+   "shipments": 1008
+  },
+  {
+   "sid": "carrier:2",
+   "name": "Ferrovia Chem Rail",
+   "shipments": 1548
+  }
+ ],
+ "invoice_baseline": {
+  "invoices": 11600,
+  "median_gap": 0.0353,
+  "p90_gap": 0.083
+ },
+ "employees": {
+  "credit_controller": {
+   "sid": "emp:credit_controller:0:109820138",
+   "name": "Will Taylor"
+  },
+  "mgr_quality": {
+   "sid": "emp:mgr_quality:0:876163408",
+   "name": "Olu Patel"
+  },
+  "reg_affairs": {
+   "sid": "emp:reg_affairs:0:115328783",
+   "name": "Hugo Xu"
+  },
+  "logistics_coord": {
+   "sid": "emp:logistics_coord:0:203160492",
+   "name": "George Murphy"
+  },
+  "maint_planner": {
+   "sid": "emp:maint_planner:0:418937225",
+   "name": "Ulla Mensah"
+  },
+  "qp_release": {
+   "sid": "emp:qp_release:0:1384984",
+   "name": "Lena Quintero"
+  },
+  "process_eng": {
+   "sid": "emp:process_eng:0:13085368",
+   "name": "Sofia Wright"
+  },
+  "lab_analyst": {
+   "sid": "emp:lab_analyst:0:124977996",
+   "name": "Ines Ivanova"
+  }
+ },
+ "supplier": {},
+ "radius": {
+  "anchor": "plant",
+  "alarm_sids": [
+   "alarm:WH-2608-vacuum"
+  ],
+  "finished_lots": 3,
+  "shipments": 26,
+  "customers": 23,
+  "countries": 13,
+  "invoiced_eur": 840361.65,
+  "carriers": [
+   {
+    "sid": "carrier:3",
+    "name": "Kestrel Haulage",
+    "mode": "road tanker",
+    "shipments": 8
+   },
+   {
+    "sid": "carrier:6",
+    "name": "Seaward Chemical Shipping",
+    "mode": "coastal tanker",
+    "shipments": 7
+   },
+   {
+    "sid": "carrier:0",
+    "name": "Rijnvaart Tankers",
+    "mode": "barge",
+    "shipments": 6
+   },
+   {
+    "sid": "carrier:1",
+    "name": "Nordline Bulk",
+    "mode": "road tanker",
+    "shipments": 5
+   }
+  ],
+  "top_customers": [
+   {
+    "sid": "customer:c405",
+    "name": "Marisco Chemicals Trading",
+    "country": "CZ",
+    "size": "key",
+    "lots": 2,
+    "shipments": 2,
+    "invoiced_eur": 49890.36
+   },
+   {
+    "sid": "customer:c49",
+    "name": "Yarrow Energy Chemicals",
+    "country": "CZ",
+    "size": "key",
+    "lots": 1,
+    "shipments": 2,
+    "invoiced_eur": 160371.35
+   },
+   {
+    "sid": "customer:c387",
+    "name": "Zennor Building Materials",
+    "country": "GB",
+    "size": "key",
+    "lots": 1,
+    "shipments": 2,
+    "invoiced_eur": 31293.19
+   },
+   {
+    "sid": "customer:c304",
+    "name": "Alvero Fluids",
+    "country": "TR",
+    "size": "medium",
+    "lots": 1,
+    "shipments": 1,
+    "invoiced_eur": 13184.77
+   },
+   {
+    "sid": "customer:c284",
+    "name": "Ardena Autochem",
+    "country": "IT",
+    "size": "small",
+    "lots": 1,
+    "shipments": 1,
+    "invoiced_eur": 37909.72
+   },
+   {
+    "sid": "customer:brennmoor",
+    "name": "Brennmoor Resins",
+    "country": "DE",
+    "size": "key",
+    "lots": 1,
+    "shipments": 1,
+    "invoiced_eur": 29668.16
+   },
+   {
+    "sid": "customer:c156",
+    "name": "Brisco Textile Auxiliaries",
+    "country": "PL",
+    "size": "small",
+    "lots": 1,
+    "shipments": 1,
+    "invoiced_eur": 15431.74
+   },
+   {
+    "sid": "customer:c19",
+    "name": "Coriant Fluids",
+    "country": "DE",
+    "size": "medium",
+    "lots": 1,
+    "shipments": 1,
+    "invoiced_eur": 12066.52
+   },
+   {
+    "sid": "customer:c200",
+    "name": "Elvaston Fluids",
+    "country": "ES",
+    "size": "small",
+    "lots": 1,
+    "shipments": 1,
+    "invoiced_eur": 12267.6
+   },
+   {
+    "sid": "customer:c17",
+    "name": "Garrow Composites",
+    "country": "DE",
+    "size": "medium",
+    "lots": 1,
+    "shipments": 1,
+    "invoiced_eur": 44243.75
+   }
+  ]
+ },
+ "siblings": [
+  {
+   "code": "CP-2722",
+   "text": "Wrong SDS language supplied",
+   "received_on": "2026-09-02",
+   "customer": "Garrow Gas Services",
+   "carrier_sid": "carrier:1",
+   "carrier": "Nordline Bulk",
+   "shipment": "DL-810202",
+   "invoice_eur": 12414.82
+  },
+  {
+   "code": "CP-2601",
+   "text": "Hazy diethylene glycol, water 0.11 percent against our incoming limit of 0.10 percent",
+   "received_on": "2026-10-01",
+   "customer": "Tessaro Fibres",
+   "carrier_sid": "carrier:1",
+   "carrier": "Nordline Bulk",
+   "shipment": "DL-810749",
+   "invoice_eur": 178895.16
+  }
+ ],
+ "source": "turingdb"
+}

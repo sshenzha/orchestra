@@ -9,24 +9,14 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def load_dotenv(path: Path = ROOT / ".env") -> None:
-    """Read KEY=VALUE lines without overriding variables already set in the shell.
-
-    A line with no '=' is taken as the PolyAI key, because the first .env in this
-    repo held the bare key. Prefer `POLY_API_KEY=...`.
-    """
+    """Read KEY=VALUE lines without overriding variables already set in the shell."""
     if not path.exists():
         return
     for raw in path.read_text().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line.startswith("export "):
-            line = line[7:].strip()
-        if "=" in line:
+        line = raw.strip().removeprefix("export ").strip()
+        if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
-        else:
-            os.environ.setdefault("POLY_API_KEY", line)
+            os.environ.setdefault(key.strip(), value.split(" #", 1)[0].strip().strip('"').strip("'"))
 
 
 def _env(*names: str, default: str | None = None) -> str | None:
@@ -82,10 +72,13 @@ class Settings:
     poly_agent_id: str | None = None
     poly_agents_api_key: str | None = None
     poly_api_base: str = "https://api.studio.poly.ai"
-    poly_environment: str = "sandbox"
+    # Sandbox has no phone connections in PolyAI, so phone calls need pre-release or live.
+    poly_environment: str = "pre-release"
     phone_call_timeout_s: float = 180.0
     phone_dry_run: bool = False
     webhook_key: str | None = None
+    # Each TuringDB change adds tens of MB on disk and hundreds slow the graph down, so sweeps and rehearsals can turn it off.
+    writeback: bool = True
 
     @property
     def has_claude(self) -> bool:
@@ -135,8 +128,9 @@ def get_settings() -> Settings:
         poly_agent_id=_env("POLY_AGENT_ID"),
         poly_agents_api_key=_env("POLY_AGENTS_API_KEY", "POLY_API_KEY", "POLYAI_API_KEY"),
         poly_api_base=_env("POLY_API_BASE", default=_https_base(realtime_url)),
-        poly_environment=_env("POLY_ENVIRONMENT", default="sandbox"),
+        poly_environment=_env("POLY_ENVIRONMENT", default="pre-release"),
         phone_call_timeout_s=float(_env("PHONE_CALL_TIMEOUT_S", default="180")),
         phone_dry_run=_env("RECOURSE_PHONE_DRY_RUN", default="0") not in ("0", "false", "no", ""),
         webhook_key=_env("RECOURSE_WEBHOOK_KEY"),
+        writeback=_env("RECOURSE_WRITEBACK", default="1") not in ("0", "false", "no", ""),
     )

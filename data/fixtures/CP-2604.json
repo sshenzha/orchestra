@@ -1,0 +1,655 @@
+{
+ "complaint": {
+  "sid": "complaint:4",
+  "code": "CP-2604",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-06-09",
+  "status": "closed",
+  "customer_sid": "customer:c240",
+  "customer": "Lindell Composites",
+  "country": "IE",
+  "customer_size": "large",
+  "shipment_sid": "ship:9230",
+  "shipment": "DL-809230",
+  "shipped_on": "2026-07-10",
+  "late": false,
+  "quantity": 66.0,
+  "carrier_sid": "carrier:2",
+  "carrier": "Ferrovia Chem Rail",
+  "carrier_mode": "rail tank car",
+  "account_manager": "Zoe Demir",
+  "invoice": "INV-909230",
+  "invoice_eur": 39089.66,
+  "order_code": "SO-107318",
+  "order_penalty_eur": null,
+  "ordered_qty": 66.0,
+  "unit_price": 630.5781735863179,
+  "requested_on": "2026-07-14",
+  "plant_sid": "plant:TM",
+  "plant": "Norvane Teesmouth derivatives plant",
+  "site": "Lindell Composites site 1",
+  "site_country": "IE",
+  "sds": "SDS-MEG_FG-EU-EN",
+  "sds_language": "en",
+  "sds_jurisdiction": "EU",
+  "coa": "COA-809230",
+  "coa_issued_on": "2026-07-10"
+ },
+ "lots": [
+  {
+   "sid": "lot:MEGFG-TM-2605-0286",
+   "code": "MEGFG-TM-2605-0286",
+   "produced_on": "2026-05-15",
+   "concession": true,
+   "grade": "MEG fibre grade"
+  }
+ ],
+ "path": [
+  {
+   "lot": "MEGFG-TM-2605-0286",
+   "lot_sid": "lot:MEGFG-TM-2605-0286",
+   "mid_lot": "EO-TM-20260514",
+   "mid_sid": "lot:TM-EO-2026-05-14",
+   "mid_selectivity": 82.65,
+   "raw_lot": "RM-00362",
+   "raw_sid": "rawlot:362",
+   "substance": "Ethylene",
+   "tonnes": 1592.76,
+   "received_on": "2026-05-12",
+   "parameter": "Acetylene",
+   "value": 5.097,
+   "unit": "ppm",
+   "result": "fail",
+   "site_sid": "ssite:halvard:0",
+   "site": "Halvard Rafnes cracker",
+   "site_kind": "steam cracker",
+   "incident": "Acetylene converter upset, May 2026",
+   "supplier_sid": "supplier:halvard",
+   "supplier": "Halvard Olefins",
+   "supplier_country": "NO"
+  },
+  {
+   "lot": "MEGFG-TM-2605-0286",
+   "lot_sid": "lot:MEGFG-TM-2605-0286",
+   "mid_lot": "EO-TM-20260515",
+   "mid_sid": "lot:TM-EO-2026-05-15",
+   "mid_selectivity": 79.86,
+   "raw_lot": "RM-00363",
+   "raw_sid": "rawlot:363",
+   "substance": "Ethylene",
+   "tonnes": 1326.88,
+   "received_on": "2026-05-15",
+   "parameter": "Acetylene",
+   "value": 5.471,
+   "unit": "ppm",
+   "result": "fail",
+   "site_sid": "ssite:halvard:0",
+   "site": "Halvard Rafnes cracker",
+   "site_kind": "steam cracker",
+   "incident": "Acetylene converter upset, May 2026",
+   "supplier_sid": "supplier:halvard",
+   "supplier": "Halvard Olefins",
+   "supplier_country": "NO"
+  },
+  {
+   "lot": "MEGFG-TM-2605-0286",
+   "lot_sid": "lot:MEGFG-TM-2605-0286",
+   "mid_lot": "EO-TM-20260514",
+   "mid_sid": "lot:TM-EO-2026-05-14",
+   "mid_selectivity": 82.65,
+   "raw_lot": "RM-00809",
+   "raw_sid": "rawlot:809",
+   "substance": "Ethylene",
+   "tonnes": 1618.41,
+   "received_on": "2026-05-10",
+   "parameter": "Acetylene",
+   "value": 0.786,
+   "unit": "ppm",
+   "result": "pass",
+   "site_sid": "ssite:teesside_olefins:0",
+   "site": "Wilton cracker",
+   "site_kind": "steam cracker",
+   "incident": null,
+   "supplier_sid": "supplier:teesside_olefins",
+   "supplier": "Cleveland Olefins",
+   "supplier_country": "GB"
+  },
+  {
+   "lot": "MEGFG-TM-2605-0286",
+   "lot_sid": "lot:MEGFG-TM-2605-0286",
+   "mid_lot": "EO-TM-20260515",
+   "mid_sid": "lot:TM-EO-2026-05-15",
+   "mid_selectivity": 79.86,
+   "raw_lot": "RM-00810",
+   "raw_sid": "rawlot:810",
+   "substance": "Ethylene",
+   "tonnes": 1524.82,
+   "received_on": "2026-05-12",
+   "parameter": "Acetylene",
+   "value": 0.914,
+   "unit": "ppm",
+   "result": "pass",
+   "site_sid": "ssite:teesside_olefins:0",
+   "site": "Wilton cracker",
+   "site_kind": "steam cracker",
+   "incident": null,
+   "supplier_sid": "supplier:teesside_olefins",
+   "supplier": "Cleveland Olefins",
+   "supplier_country": "GB"
+  },
+  {
+   "lot": "MEGFG-TM-2605-0286",
+   "lot_sid": "lot:MEGFG-TM-2605-0286",
+   "mid_lot": "EO-TM-20260515",
+   "mid_sid": "lot:TM-EO-2026-05-15",
+   "mid_selectivity": 79.86,
+   "raw_lot": "RM-01622",
+   "raw_sid": "rawlot:1622",
+   "substance": "Oxygen",
+   "tonnes": 1506.59,
+   "received_on": "2026-05-13",
+   "parameter": null,
+   "value": null,
+   "unit": null,
+   "result": null,
+   "site_sid": "ssite:aircore_uk:0",
+   "site": "Aircore Billingham ASU",
+   "site_kind": "air separation unit",
+   "incident": null,
+   "supplier_sid": "supplier:aircore_uk",
+   "supplier": "Aircore Gases UK",
+   "supplier_country": "GB"
+  },
+  {
+   "lot": "MEGFG-TM-2605-0286",
+   "lot_sid": "lot:MEGFG-TM-2605-0286",
+   "mid_lot": "EO-TM-20260514",
+   "mid_sid": "lot:TM-EO-2026-05-14",
+   "mid_selectivity": 82.65,
+   "raw_lot": "RM-01622",
+   "raw_sid": "rawlot:1622",
+   "substance": "Oxygen",
+   "tonnes": 1506.59,
+   "received_on": "2026-05-13",
+   "parameter": null,
+   "value": null,
+   "unit": null,
+   "result": null,
+   "site_sid": "ssite:aircore_uk:0",
+   "site": "Aircore Billingham ASU",
+   "site_kind": "air separation unit",
+   "incident": null,
+   "supplier_sid": "supplier:aircore_uk",
+   "supplier": "Aircore Gases UK",
+   "supplier_country": "GB"
+  }
+ ],
+ "release_fails": [
+  {
+   "lot_sid": "lot:MEGFG-TM-2605-0286",
+   "lot": "MEGFG-TM-2605-0286",
+   "parameter": "UV transmittance 220 nm",
+   "value": 73.0294,
+   "unit": "%",
+   "limit_low": 76.0,
+   "limit_high": null
+  },
+  {
+   "lot_sid": "lot:MEGFG-TM-2605-0286",
+   "lot": "MEGFG-TM-2605-0286",
+   "parameter": "Colour",
+   "value": 7.3738,
+   "unit": "Pt-Co",
+   "limit_low": null,
+   "limit_high": 5.0
+  }
+ ],
+ "deviations": [
+  {
+   "code": "DEV-26036",
+   "name": "Colour out of specification, low EO selectivity, lot MEGFG-TM-2605-028",
+   "severity": "major",
+   "lot": "MEGFG-TM-2605-0286",
+   "alarm_sid": null,
+   "alarm": null
+  }
+ ],
+ "lot_alarms": [],
+ "nonconformances": [
+  {
+   "code": "NC-2026-014",
+   "root_cause": "Acetylene in ethylene from Halvard Rafnes cracker",
+   "status": "closed",
+   "site_sid": "ssite:halvard:0"
+  }
+ ],
+ "delay_events": [],
+ "same_fault_carriers": [
+  {
+   "sid": "carrier:1",
+   "name": "Nordline Bulk",
+   "complaints": 2
+  },
+  {
+   "sid": "carrier:2",
+   "name": "Ferrovia Chem Rail",
+   "complaints": 3
+  },
+  {
+   "sid": "carrier:3",
+   "name": "Kestrel Haulage",
+   "complaints": 1
+  },
+  {
+   "sid": "carrier:4",
+   "name": "Bluewater ISO Logistics",
+   "complaints": 1
+  },
+  {
+   "sid": "carrier:5",
+   "name": "Albion Drum Freight",
+   "complaints": 1
+  }
+ ],
+ "carrier_volumes": [
+  {
+   "sid": "carrier:3",
+   "name": "Kestrel Haulage",
+   "shipments": 2444
+  },
+  {
+   "sid": "carrier:4",
+   "name": "Bluewater ISO Logistics",
+   "shipments": 1547
+  },
+  {
+   "sid": "carrier:5",
+   "name": "Albion Drum Freight",
+   "shipments": 1509
+  },
+  {
+   "sid": "carrier:1",
+   "name": "Nordline Bulk",
+   "shipments": 2541
+  },
+  {
+   "sid": "carrier:0",
+   "name": "Rijnvaart Tankers",
+   "shipments": 1003
+  },
+  {
+   "sid": "carrier:6",
+   "name": "Seaward Chemical Shipping",
+   "shipments": 1008
+  },
+  {
+   "sid": "carrier:2",
+   "name": "Ferrovia Chem Rail",
+   "shipments": 1548
+  }
+ ],
+ "invoice_baseline": {
+  "invoices": 11600,
+  "median_gap": 0.0353,
+  "p90_gap": 0.083
+ },
+ "employees": {
+  "credit_controller": {
+   "sid": "emp:credit_controller:0:109820138",
+   "name": "Will Taylor"
+  },
+  "mgr_quality": {
+   "sid": "emp:mgr_quality:0:876163408",
+   "name": "Olu Patel"
+  },
+  "reg_affairs": {
+   "sid": "emp:reg_affairs:0:115328783",
+   "name": "Hugo Xu"
+  },
+  "logistics_coord": {
+   "sid": "emp:logistics_coord:0:203160492",
+   "name": "George Murphy"
+  },
+  "maint_planner": {
+   "sid": "emp:maint_planner:0:418937225",
+   "name": "Ulla Mensah"
+  },
+  "qp_release": {
+   "sid": "emp:qp_release:0:1384984",
+   "name": "Lena Quintero"
+  },
+  "process_eng": {
+   "sid": "emp:process_eng:0:13085368",
+   "name": "Sofia Wright"
+  },
+  "lab_analyst": {
+   "sid": "emp:lab_analyst:0:124977996",
+   "name": "Ines Ivanova"
+  }
+ },
+ "supplier": {
+  "suspect_raw_sids": [
+   "rawlot:359",
+   "rawlot:360",
+   "rawlot:361",
+   "rawlot:362",
+   "rawlot:363",
+   "rawlot:364",
+   "rawlot:365"
+  ],
+  "site_baseline": [
+   {
+    "result": "pass",
+    "lots": 52,
+    "avg_value": 0.7527692307692307,
+    "min_value": 0.22,
+    "max_value": 1.196
+   },
+   {
+    "result": "fail",
+    "lots": 7,
+    "avg_value": 6.391285714285715,
+    "min_value": 4.81,
+    "max_value": 8.585
+   }
+  ],
+  "other_sites": [
+   {
+    "site": "Rheinmark Wesseling cracker",
+    "lots": 20,
+    "avg_value": 0.6868000000000001,
+    "fails": 0
+   },
+   {
+    "site": "Wilton cracker",
+    "lots": 39,
+    "avg_value": 0.7385641025641025,
+    "fails": 0
+   }
+  ],
+  "qc_gap": [
+   {
+    "raw_lot": "RM-00359",
+    "value": 8.585,
+    "consumed_by": 1
+   },
+   {
+    "raw_lot": "RM-00360",
+    "value": 6.632,
+    "consumed_by": 2
+   },
+   {
+    "raw_lot": "RM-00361",
+    "value": 4.81,
+    "consumed_by": 3
+   },
+   {
+    "raw_lot": "RM-00362",
+    "value": 5.097,
+    "consumed_by": 4
+   },
+   {
+    "raw_lot": "RM-00363",
+    "value": 5.471,
+    "consumed_by": 2
+   },
+   {
+    "raw_lot": "RM-00364",
+    "value": 6.057,
+    "consumed_by": 2
+   },
+   {
+    "raw_lot": "RM-00365",
+    "value": 8.087,
+    "consumed_by": 5
+   }
+  ]
+ },
+ "radius": {
+  "anchor": "raw",
+  "raw_lots": 7,
+  "raw_tonnes": 9759.75,
+  "first_received": "2026-05-06",
+  "last_received": "2026-05-19",
+  "purchase_orders": [
+   "PO-450040"
+  ],
+  "unit_price_eur_t": 979.1258007857904,
+  "mid_lots": 18,
+  "mid_substances": [
+   "Ethylene oxide"
+  ],
+  "finished_lots": 81,
+  "shipments": 226,
+  "customers": 122,
+  "countries": 20,
+  "invoiced_eur": 14073798.03,
+  "carriers": [
+   {
+    "sid": "carrier:4",
+    "name": "Bluewater ISO Logistics",
+    "mode": "ISO tank container",
+    "shipments": 53
+   },
+   {
+    "sid": "carrier:1",
+    "name": "Nordline Bulk",
+    "mode": "road tanker",
+    "shipments": 50
+   },
+   {
+    "sid": "carrier:2",
+    "name": "Ferrovia Chem Rail",
+    "mode": "rail tank car",
+    "shipments": 47
+   },
+   {
+    "sid": "carrier:5",
+    "name": "Albion Drum Freight",
+    "mode": "drums and IBCs",
+    "shipments": 39
+   },
+   {
+    "sid": "carrier:3",
+    "name": "Kestrel Haulage",
+    "mode": "road tanker",
+    "shipments": 37
+   }
+  ],
+  "top_customers": [
+   {
+    "sid": "customer:c9",
+    "name": "Elvaston Cosmetics",
+    "country": "DK",
+    "size": "large",
+    "lots": 8,
+    "shipments": 7,
+    "invoiced_eur": 354479.89
+   },
+   {
+    "sid": "customer:c287",
+    "name": "Pellar Home Care",
+    "country": "IT",
+    "size": "key",
+    "lots": 8,
+    "shipments": 7,
+    "invoiced_eur": 1112644.26
+   },
+   {
+    "sid": "customer:c405",
+    "name": "Marisco Chemicals Trading",
+    "country": "CZ",
+    "size": "key",
+    "lots": 6,
+    "shipments": 4,
+    "invoiced_eur": 66106.25
+   },
+   {
+    "sid": "customer:c27",
+    "name": "Garrow Agro Formulations",
+    "country": "TR",
+    "size": "large",
+    "lots": 5,
+    "shipments": 4,
+    "invoiced_eur": 199488.82
+   },
+   {
+    "sid": "customer:c107",
+    "name": "Haldane Cosmetics",
+    "country": "FR",
+    "size": "key",
+    "lots": 5,
+    "shipments": 4,
+    "invoiced_eur": 422749.6
+   },
+   {
+    "sid": "customer:marisco",
+    "name": "Marisco Chemie Distribution",
+    "country": "TR",
+    "size": "key",
+    "lots": 5,
+    "shipments": 4,
+    "invoiced_eur": 93466.54
+   },
+   {
+    "sid": "customer:c348",
+    "name": "Wenlock Agro Formulations",
+    "country": "FR",
+    "size": "large",
+    "lots": 5,
+    "shipments": 4,
+    "invoiced_eur": 164836.83
+   },
+   {
+    "sid": "customer:ardena",
+    "name": "Ardena Home Care",
+    "country": "FR",
+    "size": "key",
+    "lots": 4,
+    "shipments": 5,
+    "invoiced_eur": 316865.25
+   },
+   {
+    "sid": "customer:c233",
+    "name": "Lowther Building Materials",
+    "country": "IT",
+    "size": "key",
+    "lots": 4,
+    "shipments": 5,
+    "invoiced_eur": 143304.23
+   },
+   {
+    "sid": "customer:c317",
+    "name": "Pendle Agro Formulations",
+    "country": "NL",
+    "size": "key",
+    "lots": 4,
+    "shipments": 5,
+    "invoiced_eur": 214806.54
+   }
+  ]
+ },
+ "siblings": [
+  {
+   "code": "CP-2602",
+   "text": "Yellowish colour in received product",
+   "received_on": "2026-05-26",
+   "customer": "Brennmoor PET",
+   "carrier_sid": "carrier:2",
+   "carrier": "Ferrovia Chem Rail",
+   "shipment": "DL-809080",
+   "invoice_eur": 12279.55
+  },
+  {
+   "code": "CP-2607",
+   "text": "Yellowish colour in received product",
+   "received_on": "2026-05-26",
+   "customer": "Wenlock Crop Science",
+   "carrier_sid": "carrier:4",
+   "carrier": "Bluewater ISO Logistics",
+   "shipment": "DL-809137",
+   "invoice_eur": 34174.19
+  },
+  {
+   "code": "CP-2608",
+   "text": "Yellowish colour in received product",
+   "received_on": "2026-05-31",
+   "customer": "Varden Gas Services",
+   "carrier_sid": "carrier:3",
+   "carrier": "Kestrel Haulage",
+   "shipment": "DL-809167",
+   "invoice_eur": 29285.79
+  },
+  {
+   "code": "CP-2609",
+   "text": "Yellowish colour in received product",
+   "received_on": "2026-06-04",
+   "customer": "Kaldvik Chemicals Trading",
+   "carrier_sid": "carrier:1",
+   "carrier": "Nordline Bulk",
+   "shipment": "DL-809244",
+   "invoice_eur": 59873.57
+  },
+  {
+   "code": "CP-2604",
+   "text": "Yellowish colour in received product",
+   "received_on": "2026-06-09",
+   "customer": "Lindell Composites",
+   "carrier_sid": "carrier:2",
+   "carrier": "Ferrovia Chem Rail",
+   "shipment": "DL-809230",
+   "invoice_eur": 39089.66
+  },
+  {
+   "code": "CP-2603",
+   "text": "Yellowish colour in received product",
+   "received_on": "2026-06-15",
+   "customer": "Brisco Polymers",
+   "carrier_sid": "carrier:1",
+   "carrier": "Nordline Bulk",
+   "shipment": "DL-809133",
+   "invoice_eur": 14526.75
+  },
+  {
+   "code": "CP-2605",
+   "text": "Yellowish colour in received product",
+   "received_on": "2026-06-19",
+   "customer": "Brennmoor Resins",
+   "carrier_sid": "carrier:5",
+   "carrier": "Albion Drum Freight",
+   "shipment": "DL-809345",
+   "invoice_eur": 158592.71
+  },
+  {
+   "code": "CP-2635",
+   "text": "Seal number did not match documents",
+   "received_on": "2026-07-07",
+   "customer": "Marisco Chemicals Trading",
+   "carrier_sid": "carrier:5",
+   "carrier": "Albion Drum Freight",
+   "shipment": "DL-809112",
+   "invoice_eur": 12279.93
+  },
+  {
+   "code": "CP-2634",
+   "text": "Drum damaged in transit",
+   "received_on": "2026-07-19",
+   "customer": "Rundell Home Care",
+   "carrier_sid": "carrier:5",
+   "carrier": "Albion Drum Freight",
+   "shipment": "DL-809352",
+   "invoice_eur": 17335.52
+  },
+  {
+   "code": "CP-2706",
+   "text": "Wrong SDS language supplied",
+   "received_on": "2026-07-28",
+   "customer": "Pendle Personal Care",
+   "carrier_sid": "carrier:1",
+   "carrier": "Nordline Bulk",
+   "shipment": "DL-809263",
+   "invoice_eur": 57296.5
+  }
+ ],
+ "source": "turingdb"
+}

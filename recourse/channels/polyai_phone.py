@@ -98,7 +98,7 @@ class PolyPhoneChannel:
             try:
                 await asyncio.wait_for(call.ended.wait(), 3)
                 return
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
             if poll:
                 try:

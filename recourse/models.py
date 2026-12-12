@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 @dataclass
@@ -20,7 +20,7 @@ class Evidence:
 
 @dataclass
 class Suspect:
-    """A party the graph cannot rule out, with how likely it is and why."""
+    """A party that could be at fault, how likely that is from the graph alone, and what to do about it."""
     sid: str
     role: str  # supplier, carrier, internal, customer
     name: str
@@ -28,6 +28,8 @@ class Suspect:
     evidence: list[Evidence] = field(default_factory=list)
     decision: str = "contact"  # contact | contain | ticket | cleared
     reason: str = ""
+    confidence: float = 0.9  # how sure the graph alone is, for parties nobody calls
+    team: str | None = None  # key into graph.TEAMS for internal work items
 
 
 @dataclass
@@ -48,6 +50,9 @@ class Question:
     id: str
     text: str
     evidence_wanted: str = ""
+    fault_if: bool | None = None  # the `confirms` value that points at the party; None for information only
+    yes: str = ""  # scripted answer that confirms
+    no: str = ""  # scripted answer that denies
 
 
 @dataclass
@@ -69,7 +74,7 @@ class Turn:
 class Answer:
     question_id: str
     answer: str
-    confirms: bool | None = None  # does it confirm what the graph suggests?
+    confirms: bool | None = None  # did the party say yes to the question?
     evidence_offered: str = ""
 
 
@@ -108,7 +113,7 @@ class Claim:
     cap_eur: float | None
     uncovered_eur: float
     text: str
-    status: str = "draft"  # draft | approved | rejected | filed
+    status: str = "draft"  # draft | approved | on hold
 
 
 def to_dict(obj: Any) -> Any:

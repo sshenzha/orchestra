@@ -3,34 +3,31 @@ trace -> narrow -> contact in parallel -> score -> approve -> claim -> write bac
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import uuid
-from pathlib import Path
+from collections import OrderedDict
 from typing import Any
 
-import yaml
-
 from .calls import CallRegistry
+from .channels.base import PartyChannel
 from .channels.polyai_phone import PolyPhoneChannel
 from .channels.polyai_voice import PolyVoiceChannel
 from .channels.simulated import SimulatedChannel
-from .claims import draft_claim, draft_notices, eur
-from .config import ROOT, Settings
+from .claims import draft_claim, draft_notices
+from .config import Settings
 from .events import CaseEvents
 from .goals import build_goal
+from .graph import SUPERVISOR_ROLE, TEAMS
 from .llm import LLM
-from .models import Party, PartyResponse, to_dict
-from .narrowing import narrow, not_contacted_summary
+from .models import CallGoal, FaultScore, Party, PartyResponse, to_dict
+from .narrowing import Narrowing, eur, narrow
+from .parties import build_party, contract_for, route
 from .scoring import call_evidence, needs_human, score
 from .writeback import record_review, write_case
 
-STEP_DELAY_S = 0.6  # lets the dashboard draw the trace hop by hop
-
-
-def load_parties(path: Path = ROOT / "data" / "parties.yaml") -> dict[str, Party]:
-    data = yaml.safe_load(path.read_text()) or []
-    fields = Party.__dataclass_fields__
-    return {d["sid"]: Party(**{k: v for k, v in d.items() if k in fields}) for d in data}
+STEP_DELAY_S = float(os.environ.get("STEP_DELAY_S", "0.6"))  # lets the dashboard draw the trace hop by hop
+MAX_CASES = 50  # finished cases kept in memory for the dashboard
 
 
 class Case:
@@ -43,6 +40,7 @@ class Case:
         self.status = "running"
         self.decision: asyncio.Future | None = None
         self.result: dict[str, Any] = {}
+        self.task: asyncio.Task | None = None
 
 
 class CaseRunner:
@@ -50,33 +48,37 @@ class CaseRunner:
         self.settings = settings
         self.graph = graph
         self.llm = LLM(settings)
-        self.cases: dict[str, Case] = {}
+        self.cases: OrderedDict[str, Case] = OrderedDict()
         self.latest: str | None = None
         self.calls = CallRegistry()
-        self.notifier = notifier  # Slack bot, optional: async request_approval(case, items)
+        self.notifier = notifier  # Slack bot, optional: async request_approval(case, items, claim)
 
     def start(self, complaint_code: str, trigger: str = "dashboard", trigger_text: str = "") -> Case:
         case = Case(complaint_code, trigger, trigger_text)
         self.cases[case.id] = case
         self.latest = case.id
+        self._forget_old_cases()
         case.task = asyncio.create_task(self._run_safe(case))
         return case
 
+    def _forget_old_cases(self) -> None:
+        done = [cid for cid, c in self.cases.items() if c.status != "running"]
+        for cid in done[: max(0, len(self.cases) - MAX_CASES)]:
+            del self.cases[cid]
+
     async def resolve_complaint(self, *spoken: str) -> str:
-        """Map what a caller said (complaint code, delivery number, customer name) to a complaint in the graph."""
+        """Map what a caller or Slack user said (complaint code, delivery number, customer name) to a complaint."""
         text = " ".join(x for x in spoken if x)
         flat = re.sub(r"[^A-Z0-9]", "", text.upper())
         if m := re.search(r"CP(\d{3,5})", flat):
             return f"CP-{m.group(1)}"
         delivery = f"DL-{m.group(1)}" if (m := re.search(r"DL(\d{4,7})", flat)) else ""
-        finder = getattr(self.graph, "find_complaint", None)
-        if finder:
-            try:
-                found = await asyncio.to_thread(finder, delivery, text)
-                if found:
-                    return found
-            except Exception as exc:  # noqa: BLE001
-                print(f"[graph] complaint lookup failed: {exc}")
+        try:
+            found = await asyncio.to_thread(self.graph.find_complaint, delivery, text)
+            if found:
+                return found
+        except Exception as exc:  # noqa: BLE001
+            print(f"[graph] complaint lookup failed: {exc}")
         return self.settings.default_complaint
 
     def approve(self, case_id: str, decision: str, by: str = "dashboard") -> bool:
@@ -86,14 +88,14 @@ class CaseRunner:
         case.decision.set_result((decision, by))
         return True
 
-    def channel_for(self, party: Party, case: Case):
-        if self.settings.voice_party == party.sid or party.channel == "polyai_voice":
+    def channel_for(self, party: Party, case: Case) -> PartyChannel:
+        if party.channel == "polyai_voice":
             return PolyVoiceChannel(self.settings)
         if party.channel == "polyai_phone":
             return PolyPhoneChannel(self.settings, self.calls, case.id)
         return SimulatedChannel(self.settings, self.llm)
 
-    async def _contact(self, case: Case, party: Party, goal) -> PartyResponse:
+    async def _contact(self, case: Case, party: Party, goal: CallGoal) -> PartyResponse:
         emit = case.events.emit
         primary = self.channel_for(party, case)
         emit("call_started", party=party.sid, party_name=party.name, channel=primary.name, reason=party.reason,
@@ -130,89 +132,70 @@ class CaseRunner:
 
         # 1. Trace
         inv = await asyncio.to_thread(self.graph.investigate, case.complaint_code)
-        cp, path = inv["complaint"], inv["path"]
+        cp = inv["complaint"]
+        nar = narrow(inv)
         emit("trace_source", message=f"Graph source: {inv.get('source')}")
-        failed = [r for r in path if r.get("result") == "fail"]
-        first = failed[0] if failed else path[0]
-        hops = [
-            ("Complaint", cp["code"], f"{cp['customer']} ({cp['country']}): {cp['text']}", cp["sid"]),
-            ("Delivery", cp["shipment"], f"Shipped {cp['shipped_on']} by {cp['carrier']}", cp["shipment_sid"]),
-            ("Finished lot", first["lot"], f"{len({r['lot'] for r in path})} lots on this delivery", first["lot_sid"]),
-            ("Ethylene oxide lot", first["eo_lot"], f"Selectivity {first.get('eo_selectivity')}%", None),
-            ("Raw ethylene lot", first["raw_lot"], f"Acetylene {first.get('value')} {first.get('unit')}: {first.get('result')}", first["raw_sid"]),
-            ("Supplier site", first["site"], first.get("incident") or first.get("site_kind", ""), first["site_sid"]),
-            ("Supplier", first["supplier"], first.get("supplier_country", ""), first["supplier_sid"]),
-        ]
-        for label, code, detail, sid in hops:
-            emit("trace_hop", label=label, code=code, detail=detail, sid=sid)
+        emit("classified", category=nar.category, label=nar.label, message=f"Complaint type: {nar.label}")
+        for hop in nar.hops:
+            emit("trace_hop", **hop)
             await asyncio.sleep(STEP_DELAY_S)
-        r = inv.get("radius", {})
-        emit("radius", **r, message=(f"{r.get('raw_lots')} raw lots ({r.get('raw_tonnes', 0):,.0f} t) -> {r.get('eo_lots')} EO lots -> "
-                                     f"{r.get('finished_lots')} finished lots -> {r.get('shipments')} deliveries -> "
-                                     f"{r.get('customers')} customers in {r.get('countries')} countries, "
-                                     f"{eur(r.get('invoiced_eur') or 0)} invoiced"))
+        emit("radius", **nar.radius)
 
         # 2. Narrow: who can the graph not clear?
-        suspects = narrow(inv)
-        emit("suspects", suspects=[to_dict(x) for x in suspects], message=not_contacted_summary(inv, suspects))
+        emit("suspects", suspects=[to_dict(x) for x in nar.suspects], message=nar.not_called)
 
         # 3. Contact the shortlist in parallel
-        overlay = load_parties()
+        goals: dict[str, CallGoal] = {}
         parties: list[Party] = []
-        for sp in suspects:
-            if sp.decision not in ("contact", "contain"):
-                continue
-            p = overlay.get(sp.sid) or Party(sid=sp.sid, role=sp.role, name=sp.name,
-                                             persona=f"You work at {sp.name}. Answer plainly and briefly.")
-            p.reason = sp.reason
-            if sp.sid in s.phones:  # a judge plays this party on their own phone
-                p.phone, p.channel = s.phones[sp.sid], "polyai_phone"
-            parties.append(p)
-        goals = {p.sid: build_goal(p, inv, s.company) for p in parties}
+        for sp in nar.to_call:
+            goal = build_goal(sp, inv, nar.category, s.company)
+            goals[sp.sid] = goal
+            parties.append(build_party(sp, goal, nar.category))
+        route(parties, s)
         results = await asyncio.gather(*(self._contact(case, p, goals[p.sid]) for p in parties))
+        if not parties:
+            emit("no_calls", message="The records explain this complaint, so nobody is called.")
         responses = {resp.party_sid: resp for resp in results}
 
         # 4. Score
-        scores = score(suspects, responses)
-        evidence = {e.id: to_dict(e) for sp in suspects for e in sp.evidence}
+        scores = score(nar.suspects, responses, goals)
+        evidence = {e.id: to_dict(e) for sp in nar.suspects for e in sp.evidence}
         evidence.update({e.id: to_dict(e) for resp in results for e in resp.evidence})
         emit("scores", scores=[to_dict(f) for f in scores], evidence=evidence)
 
-        # 5. Claim and notices
-        supplier_score = next((f for f in scores if f.party_sid.startswith("supplier:")), None)
+        # 5. Claim against the outside party with the largest share, and the notices
+        lead = max((f for f in scores if f.party_sid != "unknown" and f.share > 0), key=lambda f: f.share, default=None)
+        external = max((f for f in scores if f.party_sid.startswith(("supplier:", "carrier:")) and f.share > 0),
+                       key=lambda f: f.share, default=None)
         claim = None
-        if supplier_score and supplier_score.share > 0:
-            sp_party = overlay.get(supplier_score.party_sid) or Party(supplier_score.party_sid, "supplier", supplier_score.party_name)
-            claim = draft_claim(inv, sp_party, supplier_score, responses.get(sp_party.sid), s.company)
+        if external:
+            role = external.party_sid.split(":", 1)[0]
+            party = next((p for p in parties if p.sid == external.party_sid), None) or Party(
+                external.party_sid, role, external.party_name, contract=contract_for(external.party_sid, role))
+            claim = draft_claim(inv, nar, party, external, responses.get(party.sid), s.company)
             emit("claim_drafted", claim=to_dict(claim),
                  message=f"{eur(claim.amount_eur)} against {claim.counterparty}, reply by {claim.deadline}")
-        notices = draft_notices(inv, responses, parties, s.company)
+        elif lead:
+            emit("no_claim", message=f"No recovery claim: the fault lies with {lead.party_name}, inside {s.company}.")
+        notices = draft_notices(inv, nar, responses, parties, lead, s.company)
         emit("notices_drafted", notices=notices, message=f"{len(notices)} customer notices drafted")
 
         # 6. Audit trail (pending review) and the approval gate
         review = [f for f in scores if needs_human(f, s.auto_approve_confidence)]
         items = [f"Claim {eur(claim.amount_eur)} against {claim.counterparty}"] if claim and claim.amount_eur >= s.auto_approve_max_eur else []
         items += [f"{f.party_name}: {f.share:.0%} fault at confidence {f.confidence:.2f}" for f in review]
-        actions = [{"kind": "trace", "summary": f"Traced {cp['code']} to {first['supplier']} raw lots that failed incoming tests",
-                    "outcome": "trace complete", "confidence": 0.95, "cite_label": "Supplier", "cite_sid": first["supplier_sid"]}]
-        for f in scores:
-            if f.party_sid in ("unknown",) or f.party_sid.startswith(("internal:", "customer:")):
-                continue
-            label = "Supplier" if f.party_sid.startswith("supplier:") else "Carrier"
-            actions.append({"kind": "score", "summary": f"{f.party_name}: {f.share:.0%} fault. {f.rationale}",
-                            "outcome": "fault scored", "confidence": f.confidence, "cite_label": label, "cite_sid": f.party_sid})
-        if claim:
-            actions.append({"kind": "claim", "summary": f"Drafted claim of {eur(claim.amount_eur)} against {claim.counterparty}",
-                            "outcome": "claim drafted", "confidence": supplier_score.confidence,
-                            "cite_label": "Supplier", "cite_sid": claim.counterparty_sid})
-        approver = inv.get("supervisor") or {}
-        try:
-            written = await asyncio.to_thread(write_case, self.graph, case.id, cp["code"], actions, approver.get("sid"),
-                                              f"Approve Recourse case {case.id}: " + "; ".join(items or ["no items"]))
-            emit("writeback", written=written, message=(f"{len(written)} nodes written to TuringDB, pending review"
-                                                        if written else "Graph is read-only (fixture); nothing written"))
-        except Exception as exc:  # noqa: BLE001
-            emit("writeback_failed", message=str(exc))
+        approver = (inv.get("employees") or {}).get(SUPERVISOR_ROLE) or {}
+        if not s.writeback:
+            emit("writeback", written=[], message="Write-back is off (RECOURSE_WRITEBACK=0); nothing written")
+        else:
+            try:
+                written = await asyncio.to_thread(write_case, self.graph, case.id, cp["code"],
+                                                  self._actions(cp, nar, scores, claim, lead),
+                                                  self._tickets(case, inv, nar, items, approver))
+                emit("writeback", written=written, message=(f"{len(written)} nodes written to TuringDB, pending review"
+                                                            if written else "Graph is read-only (fixture); nothing written"))
+            except Exception as exc:  # noqa: BLE001
+                emit("writeback_failed", message=str(exc))
 
         decision, by = "approve", "auto"
         if items:
@@ -226,18 +209,52 @@ class CaseRunner:
                     emit("slack_failed", message=str(exc))
             try:
                 decision, by = await asyncio.wait_for(case.decision, s.approval_timeout_s)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 decision, by = "timeout", "nobody"
         emit("approval_decided", decision=decision, by=by, message=f"{decision} by {by}")
         if claim:
             claim.status = "approved" if decision == "approve" else "on hold"
-        if decision in ("approve", "reject"):
+        if decision in ("approve", "reject") and s.writeback:
             try:
                 await asyncio.to_thread(record_review, self.graph, case.id, decision, by)
             except Exception as exc:  # noqa: BLE001
                 emit("writeback_failed", message=str(exc))
 
         case.status = "closed"
-        case.result = {"claim": to_dict(claim) if claim else None, "scores": [to_dict(f) for f in scores], "notices": notices}
-        emit("case_closed", message=(f"Claim {claim.status}: {eur(claim.amount_eur)} against {claim.counterparty}"
-                                     if claim else "No claim"), result=case.result)
+        case.result = {"category": nar.category, "claim": to_dict(claim) if claim else None,
+                       "scores": [to_dict(f) for f in scores], "notices": notices}
+        closing = (f"Claim {claim.status}: {eur(claim.amount_eur)} against {claim.counterparty}" if claim else
+                   f"No claim; work items open for {lead.party_name}" if lead else "No claim")
+        emit("case_closed", message=closing, result=case.result)
+
+    @staticmethod
+    def _actions(cp: dict, nar: Narrowing, scores: list[FaultScore], claim, lead: FaultScore | None) -> list[dict]:
+        found = f"{lead.party_name} ({lead.share:.0%})" if lead else "no party yet"
+        actions = [{"kind": "trace", "summary": f"Traced {cp['code']} ({nar.label.lower()}): leading cause {found}",
+                    "outcome": "trace complete", "confidence": lead.confidence if lead else 0.5,
+                    "cite_sid": lead.party_sid if lead else None}]
+        for f in scores:
+            if f.party_sid == "unknown" or f.share == 0:
+                continue
+            actions.append({"kind": "score", "summary": f"{f.party_name}: {f.share:.0%} fault. {f.rationale}",
+                            "outcome": "fault scored", "confidence": f.confidence, "cite_sid": f.party_sid})
+        if claim:
+            actions.append({"kind": "claim", "summary": f"Drafted claim of {eur(claim.amount_eur)} against {claim.counterparty}",
+                            "outcome": "claim drafted", "confidence": next(f.confidence for f in scores
+                                                                           if f.party_sid == claim.counterparty_sid),
+                            "cite_sid": claim.counterparty_sid})
+        return actions
+
+    @staticmethod
+    def _tickets(case: Case, inv: dict, nar: Narrowing, items: list[str], approver: dict) -> list[dict]:
+        employees = inv.get("employees") or {}
+        tickets = []
+        for sp in nar.suspects:
+            if sp.decision == "ticket" and sp.team:
+                team = TEAMS[sp.team]
+                tickets.append({"sid": f"wi:recourse:{case.id}:{sp.team}", "step": team["step"],
+                                "employee_sid": (employees.get(team["role"]) or {}).get("sid"),
+                                "name": f"{inv['complaint']['code']}: {sp.evidence[-1].summary}"})
+        tickets.append({"sid": f"wi:recourse:{case.id}:approval", "step": "cc_capa", "employee_sid": approver.get("sid"),
+                        "name": f"Approve Recourse case {case.id}: " + "; ".join(items or ["no items"])})
+        return tickets

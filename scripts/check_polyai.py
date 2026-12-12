@@ -1,17 +1,14 @@
 """Check that the PolyAI key in .env works: one text round trip with Dialog-RSN-1.
 
-    python scripts/check_polyai.py
+    uv run scripts/check_polyai.py
 """
 from __future__ import annotations
 
 import asyncio
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from recourse.channels.polyai_realtime import check_key  # noqa: E402
-from recourse.config import get_settings  # noqa: E402
+from recourse.channels.polyai_realtime import check_key
+from recourse.config import get_settings
 
 REGIONAL = ["wss://api.studio.poly.ai/v1/realtime", "wss://api.uk.poly.ai/v1/realtime",
             "wss://api.us.poly.ai/v1/realtime", "wss://api.eu.poly.ai/v1/realtime"]

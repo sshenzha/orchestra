@@ -1,0 +1,1227 @@
+[
+ {
+  "code": "CP-2601",
+  "text": "Hazy diethylene glycol, water 0.11 percent against our incoming limit of 0.10 percent",
+  "received_on": "2026-10-01",
+  "customer": "Tessaro Fibres",
+  "shipment": "DL-810749"
+ },
+ {
+  "code": "CP-2602",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-05-26",
+  "customer": "Brennmoor PET",
+  "shipment": "DL-809080"
+ },
+ {
+  "code": "CP-2603",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-06-15",
+  "customer": "Brisco Polymers",
+  "shipment": "DL-809133"
+ },
+ {
+  "code": "CP-2604",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-06-09",
+  "customer": "Lindell Composites",
+  "shipment": "DL-809230"
+ },
+ {
+  "code": "CP-2605",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-06-19",
+  "customer": "Brennmoor Resins",
+  "shipment": "DL-809345"
+ },
+ {
+  "code": "CP-2606",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-05-27",
+  "customer": "Stanmore Energy Chemicals",
+  "shipment": "DL-809005"
+ },
+ {
+  "code": "CP-2607",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-05-26",
+  "customer": "Wenlock Crop Science",
+  "shipment": "DL-809137"
+ },
+ {
+  "code": "CP-2608",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-05-31",
+  "customer": "Varden Gas Services",
+  "shipment": "DL-809167"
+ },
+ {
+  "code": "CP-2609",
+  "text": "Yellowish colour in received product",
+  "received_on": "2026-06-04",
+  "customer": "Kaldvik Chemicals Trading",
+  "shipment": "DL-809244"
+ },
+ {
+  "code": "CP-2610",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-03-07",
+  "customer": "Jarrow Energy Chemicals",
+  "shipment": "DL-806896"
+ },
+ {
+  "code": "CP-2611",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-01-11",
+  "customer": "Marisco Chemicals Trading",
+  "shipment": "DL-805854"
+ },
+ {
+  "code": "CP-2612",
+  "text": "CoA missing from delivery",
+  "received_on": "2026-05-11",
+  "customer": "Orrin Fluids",
+  "shipment": "DL-808048"
+ },
+ {
+  "code": "CP-2613",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-08-29",
+  "customer": "Ardena Building Materials",
+  "shipment": "DL-803649"
+ },
+ {
+  "code": "CP-2614",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-08-28",
+  "customer": "Ostrand Cement",
+  "shipment": "DL-810081"
+ },
+ {
+  "code": "CP-2615",
+  "text": "Short delivery",
+  "received_on": "2025-10-06",
+  "customer": "Netherby Fibres",
+  "shipment": "DL-804307"
+ },
+ {
+  "code": "CP-2616",
+  "text": "Delivery arrived late",
+  "received_on": "2025-08-27",
+  "customer": "Quarry Energy Chemicals",
+  "shipment": "DL-803703"
+ },
+ {
+  "code": "CP-2617",
+  "text": "Delivery arrived late",
+  "received_on": "2025-04-17",
+  "customer": "Haldane Cosmetics",
+  "shipment": "DL-801198"
+ },
+ {
+  "code": "CP-2618",
+  "text": "Short delivery",
+  "received_on": "2026-01-26",
+  "customer": "Ravensworth Gas Services",
+  "shipment": "DL-806098"
+ },
+ {
+  "code": "CP-2619",
+  "text": "Short delivery",
+  "received_on": "2026-07-21",
+  "customer": "Velmar Gas Services",
+  "shipment": "DL-809125"
+ },
+ {
+  "code": "CP-2620",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-08-26",
+  "customer": "Stanmore Gas Services",
+  "shipment": "DL-809938"
+ },
+ {
+  "code": "CP-2621",
+  "text": "Delivery arrived late",
+  "received_on": "2026-11-03",
+  "customer": "Brennmoor Crop Science",
+  "shipment": "DL-811148"
+ },
+ {
+  "code": "CP-2622",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-07-19",
+  "customer": "Wenlock Autochem",
+  "shipment": "DL-802795"
+ },
+ {
+  "code": "CP-2623",
+  "text": "Short delivery",
+  "received_on": "2025-02-18",
+  "customer": "Juniper Detergents",
+  "shipment": "DL-800075"
+ },
+ {
+  "code": "CP-2624",
+  "text": "Delivery arrived late",
+  "received_on": "2025-05-31",
+  "customer": "Holcombe Gas Services",
+  "shipment": "DL-802013"
+ },
+ {
+  "code": "CP-2625",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-08-14",
+  "customer": "Wenlock Textile Auxiliaries",
+  "shipment": "DL-803382"
+ },
+ {
+  "code": "CP-2626",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-07-27",
+  "customer": "Tamsin Coolants",
+  "shipment": "DL-802960"
+ },
+ {
+  "code": "CP-2627",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-10-05",
+  "customer": "Pellar Home Care",
+  "shipment": "DL-810534"
+ },
+ {
+  "code": "CP-2628",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-03-17",
+  "customer": "Jarrow Cosmetics",
+  "shipment": "DL-807004"
+ },
+ {
+  "code": "CP-2629",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-07-13",
+  "customer": "Jarrow Building Materials",
+  "shipment": "DL-802827"
+ },
+ {
+  "code": "CP-2630",
+  "text": "Delivery arrived late",
+  "received_on": "2026-07-07",
+  "customer": "Velmar Gas Services",
+  "shipment": "DL-808895"
+ },
+ {
+  "code": "CP-2631",
+  "text": "CoA missing from delivery",
+  "received_on": "2026-09-07",
+  "customer": "Stanmore Energy Chemicals",
+  "shipment": "DL-810318"
+ },
+ {
+  "code": "CP-2632",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-03-11",
+  "customer": "Brennmoor Resins",
+  "shipment": "DL-800739"
+ },
+ {
+  "code": "CP-2633",
+  "text": "Delivery arrived late",
+  "received_on": "2025-02-03",
+  "customer": "Juniper Detergents",
+  "shipment": "DL-800075"
+ },
+ {
+  "code": "CP-2634",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-07-19",
+  "customer": "Rundell Home Care",
+  "shipment": "DL-809352"
+ },
+ {
+  "code": "CP-2635",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-07-07",
+  "customer": "Marisco Chemicals Trading",
+  "shipment": "DL-809112"
+ },
+ {
+  "code": "CP-2636",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-06-02",
+  "customer": "Aldous Fluids",
+  "shipment": "DL-808367"
+ },
+ {
+  "code": "CP-2637",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-07-28",
+  "customer": "Ravensworth Chemicals Trading",
+  "shipment": "DL-803040"
+ },
+ {
+  "code": "CP-2638",
+  "text": "Delivery arrived late",
+  "received_on": "2026-10-24",
+  "customer": "Coriant Cement",
+  "shipment": "DL-810957"
+ },
+ {
+  "code": "CP-2639",
+  "text": "Delivery arrived late",
+  "received_on": "2026-02-08",
+  "customer": "Marisco Chemicals Trading",
+  "shipment": "DL-806488"
+ },
+ {
+  "code": "CP-2640",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-10-22",
+  "customer": "Jarrow Building Materials",
+  "shipment": "DL-810678"
+ },
+ {
+  "code": "CP-2641",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-09-19",
+  "customer": "Morven Chemicals Trading",
+  "shipment": "DL-810208"
+ },
+ {
+  "code": "CP-2642",
+  "text": "CoA missing from delivery",
+  "received_on": "2026-07-05",
+  "customer": "Lindell Polymers",
+  "shipment": "DL-808903"
+ },
+ {
+  "code": "CP-2643",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-11-03",
+  "customer": "Marisco Chemie Distribution",
+  "shipment": "DL-811242"
+ },
+ {
+  "code": "CP-2644",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-02-08",
+  "customer": "Varden Gas Services",
+  "shipment": "DL-806362"
+ },
+ {
+  "code": "CP-2645",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-02-20",
+  "customer": "Marisco Chemie Distribution",
+  "shipment": "DL-800162"
+ },
+ {
+  "code": "CP-2646",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-09-21",
+  "customer": "Marisco Chemie Distribution",
+  "shipment": "DL-810468"
+ },
+ {
+  "code": "CP-2647",
+  "text": "Delivery arrived late",
+  "received_on": "2026-07-19",
+  "customer": "Pemberton PET",
+  "shipment": "DL-809189"
+ },
+ {
+  "code": "CP-2648",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-03-11",
+  "customer": "Castell Energy Chemicals",
+  "shipment": "DL-800425"
+ },
+ {
+  "code": "CP-2649",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-02-25",
+  "customer": "Pendle Personal Care",
+  "shipment": "DL-800359"
+ },
+ {
+  "code": "CP-2650",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-06-20",
+  "customer": "Alvero PET",
+  "shipment": "DL-808840"
+ },
+ {
+  "code": "CP-2651",
+  "text": "Short delivery",
+  "received_on": "2025-02-16",
+  "customer": "Jarrow Composites",
+  "shipment": "DL-800215"
+ },
+ {
+  "code": "CP-2652",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-05-13",
+  "customer": "Yarrow Energy Chemicals",
+  "shipment": "DL-801766"
+ },
+ {
+  "code": "CP-2653",
+  "text": "Short delivery",
+  "received_on": "2026-06-02",
+  "customer": "Wenlock Textile Auxiliaries",
+  "shipment": "DL-808516"
+ },
+ {
+  "code": "CP-2654",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-06-27",
+  "customer": "Falkner Energy Chemicals",
+  "shipment": "DL-802687"
+ },
+ {
+  "code": "CP-2655",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-11-08",
+  "customer": "Stanmore Building Materials",
+  "shipment": "DL-804945"
+ },
+ {
+  "code": "CP-2656",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-06-08",
+  "customer": "Lindell Detergents",
+  "shipment": "DL-802088"
+ },
+ {
+  "code": "CP-2657",
+  "text": "Delivery arrived late",
+  "received_on": "2025-09-11",
+  "customer": "Wexley Crop Science",
+  "shipment": "DL-803782"
+ },
+ {
+  "code": "CP-2658",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-08-22",
+  "customer": "Pendle Agro Formulations",
+  "shipment": "DL-809701"
+ },
+ {
+  "code": "CP-2659",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-10-03",
+  "customer": "Haldane Cosmetics",
+  "shipment": "DL-810659"
+ },
+ {
+  "code": "CP-2660",
+  "text": "CoA missing from delivery",
+  "received_on": "2026-04-04",
+  "customer": "Carrick Composites",
+  "shipment": "DL-807603"
+ },
+ {
+  "code": "CP-2661",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-08-22",
+  "customer": "Ardena Building Materials",
+  "shipment": "DL-809902"
+ },
+ {
+  "code": "CP-2662",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-11-26",
+  "customer": "Falkner Fibres",
+  "shipment": "DL-804938"
+ },
+ {
+  "code": "CP-2663",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-04-14",
+  "customer": "Ardena Energy Chemicals",
+  "shipment": "DL-801207"
+ },
+ {
+  "code": "CP-2664",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-09-13",
+  "customer": "Yarrow Finishing",
+  "shipment": "DL-803651"
+ },
+ {
+  "code": "CP-2665",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-07-01",
+  "customer": "Wexley Fibres",
+  "shipment": "DL-802602"
+ },
+ {
+  "code": "CP-2666",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-07-28",
+  "customer": "Lowther Personal Care",
+  "shipment": "DL-809638"
+ },
+ {
+  "code": "CP-2667",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-07-05",
+  "customer": "Tamsin Composites",
+  "shipment": "DL-802628"
+ },
+ {
+  "code": "CP-2668",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-03-04",
+  "customer": "Yarrow Energy Chemicals",
+  "shipment": "DL-806797"
+ },
+ {
+  "code": "CP-2669",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-01-30",
+  "customer": "Kaldvik Detergents",
+  "shipment": "DL-806296"
+ },
+ {
+  "code": "CP-2670",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-04-30",
+  "customer": "Morven Resins",
+  "shipment": "DL-807979"
+ },
+ {
+  "code": "CP-2671",
+  "text": "Delivery arrived late",
+  "received_on": "2025-04-09",
+  "customer": "Castell Energy Chemicals",
+  "shipment": "DL-801157"
+ },
+ {
+  "code": "CP-2672",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-08-17",
+  "customer": "Wenlock Agro Formulations",
+  "shipment": "DL-803218"
+ },
+ {
+  "code": "CP-2673",
+  "text": "Short delivery",
+  "received_on": "2026-11-14",
+  "customer": "Brisco Resins",
+  "shipment": "DL-811471"
+ },
+ {
+  "code": "CP-2674",
+  "text": "Short delivery",
+  "received_on": "2026-03-24",
+  "customer": "Ingleby Textile Auxiliaries",
+  "shipment": "DL-807090"
+ },
+ {
+  "code": "CP-2675",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-03-17",
+  "customer": "Quarry Energy Chemicals",
+  "shipment": "DL-800492"
+ },
+ {
+  "code": "CP-2676",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-04-26",
+  "customer": "Pendle Personal Care",
+  "shipment": "DL-807658"
+ },
+ {
+  "code": "CP-2677",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-03-09",
+  "customer": "Yarrow Composites",
+  "shipment": "DL-807022"
+ },
+ {
+  "code": "CP-2678",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-04-30",
+  "customer": "Wenlock Building Materials",
+  "shipment": "DL-801429"
+ },
+ {
+  "code": "CP-2679",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-08-05",
+  "customer": "Garrow Gas Services",
+  "shipment": "DL-803017"
+ },
+ {
+  "code": "CP-2680",
+  "text": "Delivery arrived late",
+  "received_on": "2025-03-13",
+  "customer": "Isling Home Care",
+  "shipment": "DL-800562"
+ },
+ {
+  "code": "CP-2681",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-12-15",
+  "customer": "Rosling Cement",
+  "shipment": "DL-805274"
+ },
+ {
+  "code": "CP-2682",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-07-31",
+  "customer": "Pemberton PET",
+  "shipment": "DL-803133"
+ },
+ {
+  "code": "CP-2683",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-06-29",
+  "customer": "Marisco Chemie Distribution",
+  "shipment": "DL-802377"
+ },
+ {
+  "code": "CP-2684",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-07-21",
+  "customer": "Rundell Home Care",
+  "shipment": "DL-802985"
+ },
+ {
+  "code": "CP-2685",
+  "text": "Delivery arrived late",
+  "received_on": "2026-01-21",
+  "customer": "Holcombe Gas Services",
+  "shipment": "DL-806010"
+ },
+ {
+  "code": "CP-2686",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-04-03",
+  "customer": "Brennmoor Coolants",
+  "shipment": "DL-800885"
+ },
+ {
+  "code": "CP-2687",
+  "text": "Short delivery",
+  "received_on": "2025-10-25",
+  "customer": "Norland Cosmetics",
+  "shipment": "DL-804654"
+ },
+ {
+  "code": "CP-2688",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-06-10",
+  "customer": "Zennor PET",
+  "shipment": "DL-802276"
+ },
+ {
+  "code": "CP-2689",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-05-29",
+  "customer": "Quarry Resins",
+  "shipment": "DL-808531"
+ },
+ {
+  "code": "CP-2690",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-09-15",
+  "customer": "Rundell Home Care",
+  "shipment": "DL-810450"
+ },
+ {
+  "code": "CP-2691",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-06-07",
+  "customer": "Wenlock Energy Chemicals",
+  "shipment": "DL-802223"
+ },
+ {
+  "code": "CP-2692",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-01-10",
+  "customer": "Garrow Autochem",
+  "shipment": "DL-805984"
+ },
+ {
+  "code": "CP-2693",
+  "text": "Delivery arrived late",
+  "received_on": "2026-08-05",
+  "customer": "Aldous Chemicals Trading",
+  "shipment": "DL-809543"
+ },
+ {
+  "code": "CP-2694",
+  "text": "Delivery arrived late",
+  "received_on": "2026-03-11",
+  "customer": "Vexford Home Care",
+  "shipment": "DL-807082"
+ },
+ {
+  "code": "CP-2695",
+  "text": "Delivery arrived late",
+  "received_on": "2025-12-26",
+  "customer": "Kaldvik Personal Care",
+  "shipment": "DL-805838"
+ },
+ {
+  "code": "CP-2696",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-03-07",
+  "customer": "Wenlock Autochem",
+  "shipment": "DL-806965"
+ },
+ {
+  "code": "CP-2697",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-04-27",
+  "customer": "Wexley Chemie Distribution",
+  "shipment": "DL-807841"
+ },
+ {
+  "code": "CP-2698",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-11-27",
+  "customer": "Falkner Home Care",
+  "shipment": "DL-805367"
+ },
+ {
+  "code": "CP-2699",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-02-25",
+  "customer": "Esker Cement",
+  "shipment": "DL-806685"
+ },
+ {
+  "code": "CP-2700",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-11-09",
+  "customer": "Isling Home Care",
+  "shipment": "DL-811241"
+ },
+ {
+  "code": "CP-2701",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-11-17",
+  "customer": "Yarrow Energy Chemicals",
+  "shipment": "DL-811375"
+ },
+ {
+  "code": "CP-2702",
+  "text": "Delivery arrived late",
+  "received_on": "2025-09-08",
+  "customer": "Glenmore Building Materials",
+  "shipment": "DL-803664"
+ },
+ {
+  "code": "CP-2703",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-03-29",
+  "customer": "Velmar Gas Services",
+  "shipment": "DL-801105"
+ },
+ {
+  "code": "CP-2704",
+  "text": "Delivery arrived late",
+  "received_on": "2026-10-29",
+  "customer": "Ystad Coolants",
+  "shipment": "DL-810873"
+ },
+ {
+  "code": "CP-2705",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-09-04",
+  "customer": "Garrow Composites",
+  "shipment": "DL-803681"
+ },
+ {
+  "code": "CP-2706",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-07-28",
+  "customer": "Pendle Personal Care",
+  "shipment": "DL-809263"
+ },
+ {
+  "code": "CP-2707",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-05-03",
+  "customer": "Ravensworth Finishing",
+  "shipment": "DL-801569"
+ },
+ {
+  "code": "CP-2708",
+  "text": "Delivery arrived late",
+  "received_on": "2025-08-29",
+  "customer": "Ravensworth Finishing",
+  "shipment": "DL-803516"
+ },
+ {
+  "code": "CP-2709",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-07-10",
+  "customer": "Yarrow Energy Chemicals",
+  "shipment": "DL-802757"
+ },
+ {
+  "code": "CP-2710",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-09-09",
+  "customer": "Orrin Autochem",
+  "shipment": "DL-803906"
+ },
+ {
+  "code": "CP-2711",
+  "text": "Short delivery",
+  "received_on": "2026-10-06",
+  "customer": "Brennmoor Resins",
+  "shipment": "DL-810569"
+ },
+ {
+  "code": "CP-2712",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-12-17",
+  "customer": "Aldous Fluids",
+  "shipment": "DL-805516"
+ },
+ {
+  "code": "CP-2713",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-07-30",
+  "customer": "Zelmar Chemicals Trading",
+  "shipment": "DL-803078"
+ },
+ {
+  "code": "CP-2714",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-07-10",
+  "customer": "Glenmore Composites",
+  "shipment": "DL-802729"
+ },
+ {
+  "code": "CP-2715",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-05-13",
+  "customer": "Ostrand Gas Services",
+  "shipment": "DL-801822"
+ },
+ {
+  "code": "CP-2716",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-05-07",
+  "customer": "Stanmore Energy Chemicals",
+  "shipment": "DL-807965"
+ },
+ {
+  "code": "CP-2717",
+  "text": "Delivery arrived late",
+  "received_on": "2025-10-17",
+  "customer": "Fenwick Crop Science",
+  "shipment": "DL-804516"
+ },
+ {
+  "code": "CP-2718",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-02-21",
+  "customer": "Norland Resins",
+  "shipment": "DL-806827"
+ },
+ {
+  "code": "CP-2719",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-07-06",
+  "customer": "Rundell Fibres",
+  "shipment": "DL-802574"
+ },
+ {
+  "code": "CP-2720",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-03-09",
+  "customer": "Lindell Composites",
+  "shipment": "DL-800545"
+ },
+ {
+  "code": "CP-2721",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-02-20",
+  "customer": "Delamere Finishing",
+  "shipment": "DL-800422"
+ },
+ {
+  "code": "CP-2722",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-09-02",
+  "customer": "Garrow Gas Services",
+  "shipment": "DL-810202"
+ },
+ {
+  "code": "CP-2723",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-09-17",
+  "customer": "Vexford Energy Chemicals",
+  "shipment": "DL-803915"
+ },
+ {
+  "code": "CP-2724",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-02-27",
+  "customer": "Quarry Resins",
+  "shipment": "DL-806879"
+ },
+ {
+  "code": "CP-2725",
+  "text": "Delivery arrived late",
+  "received_on": "2025-04-21",
+  "customer": "Fenwick Personal Care",
+  "shipment": "DL-801320"
+ },
+ {
+  "code": "CP-2726",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-06-02",
+  "customer": "Holcombe Gas Services",
+  "shipment": "DL-802160"
+ },
+ {
+  "code": "CP-2727",
+  "text": "Delivery arrived late",
+  "received_on": "2026-01-10",
+  "customer": "Brennmoor Building Materials",
+  "shipment": "DL-805896"
+ },
+ {
+  "code": "CP-2728",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2026-06-12",
+  "customer": "Lindell Detergents",
+  "shipment": "DL-808393"
+ },
+ {
+  "code": "CP-2729",
+  "text": "Delivery arrived late",
+  "received_on": "2026-08-09",
+  "customer": "Pemberton PET",
+  "shipment": "DL-809564"
+ },
+ {
+  "code": "CP-2730",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-11-19",
+  "customer": "Carrick Crop Science",
+  "shipment": "DL-811341"
+ },
+ {
+  "code": "CP-2731",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-04-17",
+  "customer": "Ravensworth Energy Chemicals",
+  "shipment": "DL-807739"
+ },
+ {
+  "code": "CP-2732",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-03-19",
+  "customer": "Norland Resins",
+  "shipment": "DL-807146"
+ },
+ {
+  "code": "CP-2733",
+  "text": "Short delivery",
+  "received_on": "2025-04-06",
+  "customer": "Isling Home Care",
+  "shipment": "DL-800926"
+ },
+ {
+  "code": "CP-2734",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-02-04",
+  "customer": "Delamere PET",
+  "shipment": "DL-800060"
+ },
+ {
+  "code": "CP-2735",
+  "text": "Short delivery",
+  "received_on": "2025-05-03",
+  "customer": "Velmar Textile Auxiliaries",
+  "shipment": "DL-801383"
+ },
+ {
+  "code": "CP-2736",
+  "text": "CoA missing from delivery",
+  "received_on": "2026-11-08",
+  "customer": "Brisco Resins",
+  "shipment": "DL-811088"
+ },
+ {
+  "code": "CP-2737",
+  "text": "Drum damaged in transit",
+  "received_on": "2026-01-23",
+  "customer": "Ardena Home Care",
+  "shipment": "DL-806275"
+ },
+ {
+  "code": "CP-2738",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-09-05",
+  "customer": "Marisco Chemie Distribution",
+  "shipment": "DL-810242"
+ },
+ {
+  "code": "CP-2739",
+  "text": "Seal number did not match documents",
+  "received_on": "2026-03-18",
+  "customer": "Aldous Chemicals Trading",
+  "shipment": "DL-807044"
+ },
+ {
+  "code": "CP-2740",
+  "text": "Delivery arrived late",
+  "received_on": "2026-09-22",
+  "customer": "Sarvik Chemie Distribution",
+  "shipment": "DL-810463"
+ },
+ {
+  "code": "CP-2741",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-03-16",
+  "customer": "Carrick Textile Auxiliaries",
+  "shipment": "DL-806967"
+ },
+ {
+  "code": "CP-2742",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-10-02",
+  "customer": "Yarrow Fluids",
+  "shipment": "DL-804285"
+ },
+ {
+  "code": "CP-2743",
+  "text": "Short delivery",
+  "received_on": "2026-03-27",
+  "customer": "Tamsin Gas Services",
+  "shipment": "DL-807163"
+ },
+ {
+  "code": "CP-2744",
+  "text": "Delivery arrived late",
+  "received_on": "2025-06-19",
+  "customer": "Zennor Building Materials",
+  "shipment": "DL-802529"
+ },
+ {
+  "code": "CP-2745",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-11-07",
+  "customer": "Haldane Cosmetics",
+  "shipment": "DL-804892"
+ },
+ {
+  "code": "CP-2746",
+  "text": "Delivery arrived late",
+  "received_on": "2026-04-09",
+  "customer": "Pendle Agro Formulations",
+  "shipment": "DL-807456"
+ },
+ {
+  "code": "CP-2747",
+  "text": "Short delivery",
+  "received_on": "2026-07-06",
+  "customer": "Marisco Chemie Distribution",
+  "shipment": "DL-808949"
+ },
+ {
+  "code": "CP-2748",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-08-09",
+  "customer": "Zennor Building Materials",
+  "shipment": "DL-803166"
+ },
+ {
+  "code": "CP-2749",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-12-13",
+  "customer": "Velmar Gas Services",
+  "shipment": "DL-805303"
+ },
+ {
+  "code": "CP-2750",
+  "text": "Short delivery",
+  "received_on": "2025-10-04",
+  "customer": "Netherby Autochem",
+  "shipment": "DL-804253"
+ },
+ {
+  "code": "CP-2751",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-08-30",
+  "customer": "Stanmore Energy Chemicals",
+  "shipment": "DL-803596"
+ },
+ {
+  "code": "CP-2752",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-08-02",
+  "customer": "Garrow PET",
+  "shipment": "DL-802969"
+ },
+ {
+  "code": "CP-2753",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-04-29",
+  "customer": "Garrow Gas Services",
+  "shipment": "DL-801513"
+ },
+ {
+  "code": "CP-2754",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-11-06",
+  "customer": "Carrick Polymers",
+  "shipment": "DL-804625"
+ },
+ {
+  "code": "CP-2755",
+  "text": "Delivery arrived late",
+  "received_on": "2025-05-28",
+  "customer": "Pendle Personal Care",
+  "shipment": "DL-802051"
+ },
+ {
+  "code": "CP-2756",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-02-06",
+  "customer": "Belmont Gas Services",
+  "shipment": "DL-800121"
+ },
+ {
+  "code": "CP-2757",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-03-03",
+  "customer": "Isling Home Care",
+  "shipment": "DL-800346"
+ },
+ {
+  "code": "CP-2758",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-06-07",
+  "customer": "Marisco Chemicals Trading",
+  "shipment": "DL-802343"
+ },
+ {
+  "code": "CP-2759",
+  "text": "Invoice price differs from contract",
+  "received_on": "2026-09-02",
+  "customer": "Esker Fibres",
+  "shipment": "DL-810090"
+ },
+ {
+  "code": "CP-2760",
+  "text": "Wrong SDS language supplied",
+  "received_on": "2025-12-27",
+  "customer": "Carrick Textile Auxiliaries",
+  "shipment": "DL-805826"
+ },
+ {
+  "code": "CP-2761",
+  "text": "Short delivery",
+  "received_on": "2026-11-15",
+  "customer": "Ystad Coolants",
+  "shipment": "DL-811407"
+ },
+ {
+  "code": "CP-2762",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-12-17",
+  "customer": "Netherby Textile Auxiliaries",
+  "shipment": "DL-805414"
+ },
+ {
+  "code": "CP-2763",
+  "text": "CoA missing from delivery",
+  "received_on": "2025-11-08",
+  "customer": "Yarrow Energy Chemicals",
+  "shipment": "DL-804647"
+ },
+ {
+  "code": "CP-2764",
+  "text": "Drum damaged in transit",
+  "received_on": "2025-06-08",
+  "customer": "Stanmore Energy Chemicals",
+  "shipment": "DL-802157"
+ },
+ {
+  "code": "CP-2765",
+  "text": "Seal number did not match documents",
+  "received_on": "2025-08-09",
+  "customer": "Ardena Energy Chemicals",
+  "shipment": "DL-803083"
+ },
+ {
+  "code": "CP-2766",
+  "text": "Short delivery",
+  "received_on": "2026-06-14",
+  "customer": "Lindell Personal Care",
+  "shipment": "DL-808738"
+ },
+ {
+  "code": "CP-2767",
+  "text": "CoA missing from delivery",
+  "received_on": "2026-09-26",
+  "customer": "Ystad Coolants",
+  "shipment": "DL-810447"
+ },
+ {
+  "code": "CP-2768",
+  "text": "Invoice price differs from contract",
+  "received_on": "2025-05-23",
+  "customer": "Yarrow Composites",
+  "shipment": "DL-801749"
+ },
+ {
+  "code": "CP-2769",
+  "text": "Short delivery",
+  "received_on": "2025-12-30",
+  "customer": "Stanmore Chemicals Trading",
+  "shipment": "DL-805737"
+ },
+ {
+  "code": "CP-2770",
+  "text": "Delivery two weeks late, contract on-time clause invoked",
+  "received_on": "2026-10-06",
+  "customer": "Oakhurst Personal Care",
+  "shipment": "DL-810574"
+ },
+ {
+  "code": "CP-2771",
+  "text": "Delivery two weeks late, contract on-time clause invoked",
+  "received_on": "2026-10-06",
+  "customer": "Haldane Cosmetics",
+  "shipment": "DL-810711"
+ },
+ {
+  "code": "CP-2772",
+  "text": "Delivery two weeks late, contract on-time clause invoked",
+  "received_on": "2026-10-06",
+  "customer": "Velmar Agro Formulations",
+  "shipment": "DL-810672"
+ },
+ {
+  "code": "CP-2773",
+  "text": "Delivery two weeks late, contract on-time clause invoked",
+  "received_on": "2026-10-06",
+  "customer": "Kestrel Personal Care",
+  "shipment": "DL-810781"
+ },
+ {
+  "code": "CP-2774",
+  "text": "Delivery two weeks late, contract on-time clause invoked",
+  "received_on": "2026-10-06",
+  "customer": "Pendle Energy Chemicals",
+  "shipment": "DL-810741"
+ },
+ {
+  "code": "CP-2775",
+  "text": "Delivery two weeks late, contract on-time clause invoked",
+  "received_on": "2026-10-06",
+  "customer": "Stanmore Chemicals Trading",
+  "shipment": "DL-810565"
+ }
+]

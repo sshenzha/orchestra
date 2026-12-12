@@ -1,6 +1,6 @@
 """Slack app in Socket Mode (no public URL): start a case and approve it.
 
-Start a case: `/recourse CP-2602`, or mention the bot with a complaint code.
+Start a case: `/recourse CP-2602`, or mention the bot with a complaint code, delivery number or customer name.
 Approve: buttons on the approval message.
 
 Slack app setup: enable Socket Mode (app token with connections:write), add the slash command
@@ -9,14 +9,10 @@ commands and app_mentions:read. Then put the tokens and channel id in .env.
 """
 from __future__ import annotations
 
-import re
-
 from slack_bolt.adapter.socket_mode.async_handler import AsyncSocketModeHandler
 from slack_bolt.async_app import AsyncApp
 
-from .claims import eur
-
-CODE = re.compile(r"CP-\d{3,5}", re.I)
+from .narrowing import eur
 
 
 class SlackBot:
@@ -28,10 +24,9 @@ class SlackBot:
     async def start(self) -> None:
         await AsyncSocketModeHandler(self.app, self.settings.slack_app_token).start_async()
 
-    def _start_case(self, text: str, who: str) -> str:
-        m = CODE.search(text or "")
-        code = m.group(0).upper() if m else "CP-2602"
-        case = self.runner.start(code, trigger=f"Slack ({who})")
+    async def _start_case(self, text: str, who: str) -> str:
+        code = await self.runner.resolve_complaint(text)
+        case = self.runner.start(code, trigger=f"Slack ({who})", trigger_text=text)
         return f"Started case {case.id} for complaint {code}. Watch it at http://localhost:8000/?case={case.id}"
 
     def _wire(self) -> None:
@@ -40,11 +35,11 @@ class SlackBot:
         @app.command("/recourse")
         async def cmd(ack, command, respond):
             await ack()
-            await respond(self._start_case(command.get("text", ""), command.get("user_name", "someone")))
+            await respond(await self._start_case(command.get("text", ""), command.get("user_name", "someone")))
 
         @app.event("app_mention")
         async def mention(event, say):
-            await say(self._start_case(event.get("text", ""), event.get("user", "someone")))
+            await say(await self._start_case(event.get("text", ""), event.get("user", "someone")))
 
         @app.action("recourse_approve")
         async def approve(ack, body, client):

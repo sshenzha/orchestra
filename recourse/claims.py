@@ -4,49 +4,69 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from .models import Claim, FaultScore, Party, PartyResponse
+from .narrowing import Narrowing, eur
+
+REMEDY = {  # what we tell the customer who complained, by kind of complaint
+    "quality": "We will confirm a credit or replacement within 5 working days.",
+    "delay": "We will credit the penalty due under your contract.",
+    "damage": "We will replace the damaged goods or credit them within 5 working days.",
+    "seal": "We will send corrected documents today.",
+    "quantity": "We will credit or deliver the missing quantity within 5 working days.",
+    "coa": "We are sending the certificate of analysis today.",
+    "sds": "We are sending the safety data sheet in the right language today.",
+    "billing": "We will issue a credit note for any overcharge within 5 working days.",
+}
 
 
-def eur(x: float) -> str:
-    return f"EUR {x:,.0f}"
+def _same_fault(inv: dict) -> list[dict]:
+    cp = inv["complaint"]
+    sibs = [s for s in inv.get("siblings", []) if s.get("text") == cp["text"]]
+    return sibs or [{"code": cp["code"], "invoice_eur": cp.get("invoice_eur")}]
 
 
-def draft_claim(inv: dict, party: Party, fault: FaultScore, resp: PartyResponse | None, company: str) -> Claim:
-    failed = {r["raw_lot"]: r for r in inv["path"] if r.get("result") == "fail"}
-    radius = inv.get("radius", {})
-    unit_price = (inv.get("purchase") or [{}])[0].get("unit_price_eur_t") or 0.0
-    po = (inv.get("purchase") or [{}])[0].get("po", "n/a")
-    tonnes = radius.get("raw_tonnes") or sum(r["tonnes"] for r in failed.values())
-    sibs = [s for s in inv.get("siblings", []) if s.get("text") == inv["complaint"]["text"]]
-    remedies = sum(s.get("invoice_eur") or 0 for s in sibs)
-
-    breakdown = [
-        {"item": f"Non-conforming ethylene, {radius.get('raw_lots', len(failed))} lots under {po}",
-         "basis": f"{tonnes:,.0f} t at {eur(unit_price)}/t", "amount_eur": round(tonnes * unit_price, 2)},
-        {"item": f"Customer remedies for {len(sibs)} colour complaints", "basis": "credit of the invoiced value",
-         "amount_eur": round(remedies, 2)},
-    ]
+def draft_claim(inv: dict, nar: Narrowing, party: Party, fault: FaultScore, resp: PartyResponse | None,
+                company: str) -> Claim:
+    cp, radius = inv["complaint"], inv.get("radius") or {}
+    failed = next((r for r in inv.get("path", []) if r.get("result") == "fail"), {})
+    sibs = _same_fault(inv)
+    remedies = round(sum(s.get("invoice_eur") or 0 for s in sibs), 2)
+    if party.role == "supplier" and radius.get("anchor") == "raw":
+        material = (failed.get("substance") or "raw material").lower()
+        tonnes, price = radius.get("raw_tonnes") or 0.0, radius.get("unit_price_eur_t") or 0.0
+        po = ", ".join(radius.get("purchase_orders") or []) or "n/a"
+        mid = (radius.get("mid_substances") or ["intermediate"])[0].lower()
+        breakdown = [
+            {"item": f"Non-conforming {material}, {radius.get('raw_lots')} lots under {po}",
+             "basis": f"{tonnes:,.0f} t at {eur(price)}/t", "amount_eur": round(tonnes * price, 2)},
+            {"item": f"Customer remedies for {len(sibs)} complaints about the same fault", "basis": "credit of the invoiced value",
+             "amount_eur": remedies},
+        ]
+        subject = f"Notice of claim, non-conforming {material} delivered to {cp.get('plant') or company}"
+        facts = (f"Between {radius.get('first_received')} and {radius.get('last_received')} you delivered "
+                 f"{radius.get('raw_lots')} lots of {material} ({tonnes:,.0f} t) under {po} that failed our incoming test for "
+                 f"{(failed.get('parameter') or 'quality').lower()}. The {material} went into {radius.get('mid_lots')} {mid} "
+                 f"lots and {radius.get('finished_lots')} finished lots, shipped to {radius.get('customers')} customers in "
+                 f"{radius.get('countries')} countries.")
+    else:
+        breakdown = [{"item": f"Goods on delivery {cp['shipment']}", "basis": f"{cp.get('quantity') or 0:g} t, invoiced value",
+                      "amount_eur": round(cp.get("invoice_eur") or 0.0, 2)}]
+        if nar.category == "delay" and cp.get("order_penalty_eur"):
+            breakdown.append({"item": "Contract penalty owed to the customer", "basis": f"order {cp.get('order_code')}",
+                              "amount_eur": round(cp["order_penalty_eur"], 2)})
+        subject = f"Notice of claim, {nar.label.lower()} on delivery {cp['shipment']}"
+        facts = (f"On {cp.get('shipped_on')} you carried delivery {cp['shipment']} ({cp.get('quantity') or 0:g} t) to "
+                 f"{cp['customer']}. On {cp.get('received_on')} the customer reported: \"{cp['text']}\".")
     loss = sum(b["amount_eur"] for b in breakdown)
     share_amount = loss * fault.share
     cap = party.contract.get("liability_cap_eur")
     amount = min(share_amount, cap) if cap else share_amount
-    window = int(party.contract.get("claim_window_days", 60))
-    deadline = str(date.today() + timedelta(days=window))
-    basis = party.contract.get("basis", "Supply contract, conformity to specification")
-    ref = ""
-    if resp and "incident" in resp.answers:
-        ref = f" On the call, {party.name} said: \"{resp.answers['incident'].answer}\""
-
+    deadline = str(date.today() + timedelta(days=int(party.contract.get("claim_window_days", 60))))
+    basis = party.contract.get("basis", "Contract terms, conformity to specification")
+    said = next((a.answer for a in (resp.answers.values() if resp else []) if a.confirms), "")
     text = (
-        f"To: {party.name}, commercial and quality teams\n"
-        f"From: {company}, Quality\n"
-        f"Subject: Notice of claim, off-specification ethylene delivered to Teesmouth, May 2026\n\n"
-        f"Between {radius.get('first_received', 'n/a')} and {radius.get('last_received', 'n/a')} you delivered "
-        f"{radius.get('raw_lots', len(failed))} lots of ethylene ({tonnes:,.0f} t) under {po} that failed our incoming test "
-        f"for acetylene. The ethylene went into {radius.get('eo_lots', 'n/a')} ethylene oxide lots and "
-        f"{radius.get('finished_lots', 'n/a')} finished lots, shipped to {radius.get('customers', 'n/a')} customers in "
-        f"{radius.get('countries', 'n/a')} countries.{ref}\n\n"
-        f"We attribute {fault.share:.0%} of the loss to you (confidence {fault.confidence:.2f}). "
-        f"We claim {eur(amount)}"
+        f"To: {party.name}, commercial and quality teams\nFrom: {company}, Quality\nSubject: {subject}\n\n"
+        f"{facts}" + (f" On the call, {party.name} said: \"{said}\"" if said else "") + "\n\n"
+        f"We attribute {fault.share:.0%} of the loss to you (confidence {fault.confidence:.2f}). We claim {eur(amount)}"
         + (f", the liability cap under the contract; the remaining {eur(share_amount - amount)} is referred to our insurer"
            if cap and share_amount > cap else "")
         + f".\nBasis: {basis}.\nPlease reply by {deadline}. The evidence list is attached.\n"
@@ -56,17 +76,22 @@ def draft_claim(inv: dict, party: Party, fault: FaultScore, resp: PartyResponse 
                  uncovered_eur=round(max(share_amount - amount, 0), 2), text=text)
 
 
-def draft_notices(inv: dict, responses: dict[str, PartyResponse], parties: list[Party], company: str) -> list[dict]:
-    notices = []
+def draft_notices(inv: dict, nar: Narrowing, responses: dict[str, PartyResponse], parties: list[Party],
+                  lead: FaultScore | None, company: str) -> list[dict]:
+    cp, radius = inv["complaint"], inv.get("radius") or {}
+    window = (f"between {radius['first_received']} and {radius['last_received']}" if radius.get("first_received") else "recently")
+    cause = f"Our records trace it to {lead.party_name}." if lead else "We are still tracing the cause."
+    notices = [{"to": cp["customer"], "sid": cp["customer_sid"],
+                "text": (f"Dear {cp['customer']},\nThank you for complaint {cp['code']} about delivery {cp['shipment']}: "
+                         f"\"{cp['text']}\". {cause} {REMEDY.get(nar.category, 'We will reply within 5 working days.')}\n"
+                         f"{company}, Quality")}]
     for p in parties:
-        if p.role != "customer":
+        if p.role != "customer" or p.sid == cp["customer_sid"]:
             continue
         r = responses.get(p.sid)
         held = r.answers["stock"].answer if r and "stock" in r.answers else "unknown"
-        notices.append({
-            "to": p.name, "sid": p.sid,
-            "text": (f"Dear {p.name},\nProduct we delivered to you between May and July 2026 may be off colour because of a "
-                     f"raw material problem at one of our suppliers. Please keep the remaining stock in quarantine. "
-                     f"You told us: {held}\nWe will confirm a credit or replacement within 5 working days.\n{company}, Quality"),
-        })
+        notices.append({"to": p.name, "sid": p.sid,
+                        "text": (f"Dear {p.name},\nProduct made from material received {window} may be affected by a quality "
+                                 f"problem. Please keep the remaining stock in quarantine. You told us: {held}\n"
+                                 f"We will confirm a credit or replacement within 5 working days.\n{company}, Quality")})
     return notices

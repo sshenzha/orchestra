@@ -1,0 +1,263 @@
+{
+ "complaint": {
+  "sid": "complaint:136",
+  "code": "CP-2736",
+  "text": "CoA missing from delivery",
+  "received_on": "2026-11-08",
+  "status": "closed",
+  "customer_sid": "customer:c352",
+  "customer": "Brisco Resins",
+  "country": "ES",
+  "customer_size": "key",
+  "shipment_sid": "ship:11088",
+  "shipment": "DL-811088",
+  "shipped_on": "2026-10-21",
+  "late": false,
+  "quantity": 42.4,
+  "carrier_sid": "carrier:0",
+  "carrier": "Rijnvaart Tankers",
+  "carrier_mode": "barge",
+  "account_manager": "Ben Brennan",
+  "invoice": "INV-911088",
+  "invoice_eur": 30399.95,
+  "order_code": "SO-108795",
+  "order_penalty_eur": null,
+  "ordered_qty": 42.4,
+  "unit_price": 684.2253971914334,
+  "requested_on": "2026-10-18",
+  "plant_sid": "plant:WH",
+  "plant": "Norvane Westhaven glycol plant",
+  "site": "Brisco Resins site 3",
+  "site_country": "NL",
+  "sds": "SDS-DEG_TG-EU-NL",
+  "sds_language": "nl",
+  "sds_jurisdiction": "EU",
+  "coa": "COA-811088",
+  "coa_issued_on": "2026-10-21"
+ },
+ "lots": [
+  {
+   "sid": "lot:DEGTG-WH-2608-0260",
+   "code": "DEGTG-WH-2608-0260",
+   "produced_on": "2026-08-29",
+   "concession": null,
+   "grade": "DEG technical grade"
+  }
+ ],
+ "path": [
+  {
+   "lot": "DEGTG-WH-2608-0260",
+   "lot_sid": "lot:DEGTG-WH-2608-0260",
+   "mid_lot": "EO-WH-20260828",
+   "mid_sid": "lot:WH-EO-2026-08-28",
+   "mid_selectivity": 85.72,
+   "raw_lot": "RM-00127",
+   "raw_sid": "rawlot:127",
+   "substance": "Ethylene",
+   "tonnes": 1392.05,
+   "received_on": "2026-08-15",
+   "parameter": "Acetylene",
+   "value": 0.904,
+   "unit": "ppm",
+   "result": "pass",
+   "site_sid": "ssite:halvard:0",
+   "site": "Halvard Rafnes cracker",
+   "site_kind": "steam cracker",
+   "incident": "Acetylene converter upset, May 2026",
+   "supplier_sid": "supplier:halvard",
+   "supplier": "Halvard Olefins",
+   "supplier_country": "NO"
+  },
+  {
+   "lot": "DEGTG-WH-2608-0260",
+   "lot_sid": "lot:DEGTG-WH-2608-0260",
+   "mid_lot": "EO-WH-20260829",
+   "mid_sid": "lot:WH-EO-2026-08-29",
+   "mid_selectivity": 86.0,
+   "raw_lot": "RM-00130",
+   "raw_sid": "rawlot:130",
+   "substance": "Ethylene",
+   "tonnes": 1455.39,
+   "received_on": "2026-08-29",
+   "parameter": "Acetylene",
+   "value": 1.191,
+   "unit": "ppm",
+   "result": "pass",
+   "site_sid": "ssite:halvard:0",
+   "site": "Halvard Rafnes cracker",
+   "site_kind": "steam cracker",
+   "incident": "Acetylene converter upset, May 2026",
+   "supplier_sid": "supplier:halvard",
+   "supplier": "Halvard Olefins",
+   "supplier_country": "NO"
+  },
+  {
+   "lot": "DEGTG-WH-2608-0260",
+   "lot_sid": "lot:DEGTG-WH-2608-0260",
+   "mid_lot": "EO-WH-20260829",
+   "mid_sid": "lot:WH-EO-2026-08-29",
+   "mid_selectivity": 86.0,
+   "raw_lot": "RM-01154",
+   "raw_sid": "rawlot:1154",
+   "substance": "Oxygen",
+   "tonnes": 1524.48,
+   "received_on": "2026-08-26",
+   "parameter": null,
+   "value": null,
+   "unit": null,
+   "result": null,
+   "site_sid": "ssite:aircore:0",
+   "site": "Aircore Europoort ASU",
+   "site_kind": "air separation unit",
+   "incident": null,
+   "supplier_sid": "supplier:aircore",
+   "supplier": "Aircore Gases",
+   "supplier_country": "NL"
+  },
+  {
+   "lot": "DEGTG-WH-2608-0260",
+   "lot_sid": "lot:DEGTG-WH-2608-0260",
+   "mid_lot": "EO-WH-20260828",
+   "mid_sid": "lot:WH-EO-2026-08-28",
+   "mid_selectivity": 85.72,
+   "raw_lot": "RM-01154",
+   "raw_sid": "rawlot:1154",
+   "substance": "Oxygen",
+   "tonnes": 1524.48,
+   "received_on": "2026-08-26",
+   "parameter": null,
+   "value": null,
+   "unit": null,
+   "result": null,
+   "site_sid": "ssite:aircore:0",
+   "site": "Aircore Europoort ASU",
+   "site_kind": "air separation unit",
+   "incident": null,
+   "supplier_sid": "supplier:aircore",
+   "supplier": "Aircore Gases",
+   "supplier_country": "NL"
+  }
+ ],
+ "release_fails": [],
+ "deviations": [],
+ "lot_alarms": [],
+ "nonconformances": [],
+ "delay_events": [],
+ "same_fault_carriers": [
+  {
+   "sid": "carrier:2",
+   "name": "Ferrovia Chem Rail",
+   "complaints": 3
+  },
+  {
+   "sid": "carrier:6",
+   "name": "Seaward Chemical Shipping",
+   "complaints": 3
+  },
+  {
+   "sid": "carrier:3",
+   "name": "Kestrel Haulage",
+   "complaints": 4
+  },
+  {
+   "sid": "carrier:0",
+   "name": "Rijnvaart Tankers",
+   "complaints": 1
+  },
+  {
+   "sid": "carrier:5",
+   "name": "Albion Drum Freight",
+   "complaints": 2
+  },
+  {
+   "sid": "carrier:1",
+   "name": "Nordline Bulk",
+   "complaints": 5
+  },
+  {
+   "sid": "carrier:4",
+   "name": "Bluewater ISO Logistics",
+   "complaints": 1
+  }
+ ],
+ "carrier_volumes": [
+  {
+   "sid": "carrier:3",
+   "name": "Kestrel Haulage",
+   "shipments": 2444
+  },
+  {
+   "sid": "carrier:4",
+   "name": "Bluewater ISO Logistics",
+   "shipments": 1547
+  },
+  {
+   "sid": "carrier:5",
+   "name": "Albion Drum Freight",
+   "shipments": 1509
+  },
+  {
+   "sid": "carrier:1",
+   "name": "Nordline Bulk",
+   "shipments": 2541
+  },
+  {
+   "sid": "carrier:0",
+   "name": "Rijnvaart Tankers",
+   "shipments": 1003
+  },
+  {
+   "sid": "carrier:6",
+   "name": "Seaward Chemical Shipping",
+   "shipments": 1008
+  },
+  {
+   "sid": "carrier:2",
+   "name": "Ferrovia Chem Rail",
+   "shipments": 1548
+  }
+ ],
+ "invoice_baseline": {
+  "invoices": 11600,
+  "median_gap": 0.0353,
+  "p90_gap": 0.083
+ },
+ "employees": {
+  "credit_controller": {
+   "sid": "emp:credit_controller:0:109820138",
+   "name": "Will Taylor"
+  },
+  "mgr_quality": {
+   "sid": "emp:mgr_quality:0:876163408",
+   "name": "Olu Patel"
+  },
+  "reg_affairs": {
+   "sid": "emp:reg_affairs:0:115328783",
+   "name": "Hugo Xu"
+  },
+  "logistics_coord": {
+   "sid": "emp:logistics_coord:0:203160492",
+   "name": "George Murphy"
+  },
+  "maint_planner": {
+   "sid": "emp:maint_planner:0:418937225",
+   "name": "Ulla Mensah"
+  },
+  "qp_release": {
+   "sid": "emp:qp_release:0:1384984",
+   "name": "Lena Quintero"
+  },
+  "process_eng": {
+   "sid": "emp:process_eng:0:13085368",
+   "name": "Sofia Wright"
+  },
+  "lab_analyst": {
+   "sid": "emp:lab_analyst:0:124977996",
+   "name": "Ines Ivanova"
+  }
+ },
+ "supplier": {},
+ "radius": {},
+ "siblings": [],
+ "source": "turingdb"
+}

@@ -6,7 +6,7 @@ reaching the mic can cause false barge-ins.
 
 Audio per docs.poly.ai: input PCM16 mono, declared with audio.input.format.rate
 (16 kHz here, 512-sample blocks); output arrives as base64 PCM16 24 kHz mono in
-response.output_audio.delta. Install: pip install sounddevice numpy (Linux also needs libportaudio2).
+response.output_audio.delta. sounddevice comes with uv sync; Linux also needs libportaudio2.
 """
 from __future__ import annotations
 

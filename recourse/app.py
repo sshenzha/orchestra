@@ -17,6 +17,7 @@ from .calls import mask
 from .case_runner import CaseRunner
 from .config import ROOT, get_settings
 from .graph import connect
+from .narrowing import classify
 
 STATIC = ROOT / "recourse" / "static"
 state: dict = {}
@@ -53,7 +54,7 @@ app = FastAPI(title="Recourse", lifespan=lifespan)
 
 
 class StartCase(BaseModel):
-    complaint: str = "CP-2602"
+    complaint: str = ""  # empty: the default complaint from settings
     trigger: str = "dashboard"
 
 
@@ -110,7 +111,15 @@ async def status():
     s = state["settings"]
     return {"graph": "live" if getattr(state["graph"], "live", False) else "fixture", "claude": s.has_claude,
             "polyai": s.has_poly, "slack": s.has_slack, "voice_party": s.voice_party,
-            "phone": s.has_phone, "phone_parties": sorted(s.phones), "phone_dry_run": s.phone_dry_run}
+            "phone": s.has_phone, "phone_parties": sorted(s.phones), "phone_dry_run": s.phone_dry_run,
+            "default_complaint": s.default_complaint}
+
+
+@app.get("/api/complaints")
+async def complaints():
+    """Every complaint the engine can run, with its kind, for the dashboard picker."""
+    rows = await asyncio.to_thread(state["graph"].complaints)
+    return [{**r, "category": classify(r["text"])[1]} for r in rows]
 
 
 @app.get("/api/cases/latest")
@@ -120,7 +129,8 @@ async def latest_case():
 
 @app.post("/api/cases")
 async def start_case(body: StartCase):
-    case = state["runner"].start(body.complaint.strip().upper(), body.trigger)
+    code = body.complaint.strip().upper() or state["settings"].default_complaint
+    case = state["runner"].start(code, body.trigger)
     return {"id": case.id}
 
 
@@ -179,5 +189,8 @@ async def polyai_end(body: PolyEnd):
 @app.get("/api/polyai/calls", dependencies=[Depends(polyai_key)])
 async def polyai_calls():
     """Open calls, for scripts/fake_polyai.py and for checking from a terminal."""
+    rehearsal = state["settings"].phone_dry_run  # the harness answers with the engine's own scripts, never on real calls
     return [{"call_id": c.id, "case_id": c.case_id, "party": c.party.sid, "party_name": c.party.name,
-             "number": mask(c.number), "remaining": c.remaining()} for c in state["runner"].calls.open_calls()]
+             "number": mask(c.number), "remaining": c.remaining(),
+             **({"scripted_answers": c.party.scripted_answers} if rehearsal else {})}
+            for c in state["runner"].calls.open_calls()]

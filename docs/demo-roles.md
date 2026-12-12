@@ -95,3 +95,5 @@ Tap **Approve** or **Reject**. The decision is written to the graph.
 ## If there are fewer judges
 
 Only parties with a phone number in `RECOURSE_PHONES` get a real call. The others are simulated and look the same on screen. If you have fewer judges, keep Halvard Olefins live: its answers drive the claim.
+
+These cards are for CP-2602. To run another complaint with judges, key the numbers by role (`RECOURSE_PHONES=supplier=+44...,carrier=+44...`): each judge then plays whichever supplier or haulier the graph picks, and the agent's questions tell them what the call is about. CP-2601 (hazy DEG, Tessaro Fibres, delivery DL-810749) calls the haulier and two customers; CP-2770 (late delivery) calls nobody, because the records explain it.

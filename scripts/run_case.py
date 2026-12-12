@@ -1,30 +1,40 @@
 """Run one case in the terminal, no web server.
 
-    python scripts/run_case.py CP-2602              # asks you to approve in the terminal
-    python scripts/run_case.py CP-2602 --auto       # approves automatically
+    uv run scripts/run_case.py                 # the default complaint (RECOURSE_DEFAULT_COMPLAINT, else CP-2602)
+    uv run scripts/run_case.py CP-2601 --auto  # any complaint in the graph, approved automatically
+    uv run scripts/run_case.py --list          # every complaint, grouped by kind
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
-import sys
-from pathlib import Path
+from collections import defaultdict
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from recourse.case_runner import CaseRunner  # noqa: E402
-from recourse.config import get_settings  # noqa: E402
-from recourse.graph import connect  # noqa: E402
+from recourse.case_runner import CaseRunner
+from recourse.config import get_settings
+from recourse.graph import connect
+from recourse.narrowing import classify
 
 
 async def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("complaint", nargs="?", default="CP-2602")
+    ap.add_argument("complaint", nargs="?")
     ap.add_argument("--auto", action="store_true", help="approve without asking")
+    ap.add_argument("--list", action="store_true", help="list the complaints and exit")
     a = ap.parse_args()
     settings = get_settings()
-    runner = CaseRunner(settings, connect(settings))
-    case = runner.start(a.complaint, trigger="terminal")
+    graph = connect(settings)
+    if a.list:
+        groups = defaultdict(list)
+        for r in graph.complaints():
+            groups[classify(r["text"])[1]].append(r)
+        for label, rows in sorted(groups.items()):
+            print(f"\n{label} ({len(rows)})")
+            for r in rows:
+                print(f"  {r['code']}  {r['customer']:<28} {r['text'][:60]}")
+        return
+    runner = CaseRunner(settings, graph)
+    case = runner.start((a.complaint or settings.default_complaint).upper(), trigger="terminal")
     while not case.task.done():
         await asyncio.sleep(0.2)
         if case.decision is not None and not case.decision.done():

@@ -4,244 +4,744 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recourse</title>
+<link rel="icon" href="data:,">
 <style>
-  :root { --ink:#1a1d21; --muted:#6b7280; --line:#e5e7eb; --bg:#f7f7f5; --card:#fff; --accent:#1f4fd1; --accent-soft:#eaf0fd; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  header { display:flex; align-items:center; gap:16px; padding:14px 24px; border-bottom:1px solid var(--line); background:var(--card); }
-  header h1 { font-size:17px; margin:0; font-weight:600; }
-  header .sub { color:var(--muted); }
-  header .grow { flex:1; }
-  .status { color:var(--muted); font-size:12px; }
-  input { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; width:110px; }
-  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
-  button:disabled { opacity:.5; cursor:default; }
-  main { display:grid; grid-template-columns: 280px 1fr 400px; gap:16px; padding:16px 24px; height:calc(100vh - 60px); }
-  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; overflow:auto; }
-  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 12px; font-weight:600; }
-  h3 { font-size:14px; margin:18px 0 8px; }
-  .event { padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
-  .event time { color:var(--muted); font-size:11px; display:block; }
-  .hop { display:flex; gap:12px; align-items:flex-start; padding:8px 0; }
-  .hop .dot { width:10px; height:10px; border-radius:50%; background:var(--accent); margin-top:5px; flex:none; position:relative; }
-  .hop + .hop .dot::before { content:""; position:absolute; left:4px; bottom:10px; width:2px; height:26px; background:var(--line); }
-  .hop .label { color:var(--muted); font-size:12px; }
-  .hop .code { font-weight:600; }
-  .hop .detail { color:var(--muted); }
-  .radius { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:8px; }
-  .stat { border:1px solid var(--line); border-radius:8px; padding:10px; }
-  .stat b { display:block; font-size:20px; font-weight:600; }
-  .stat span { color:var(--muted); font-size:12px; }
-  .suspect { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
-  .suspect .top { display:flex; justify-content:space-between; gap:8px; }
-  .tag { font-size:11px; color:var(--accent); background:var(--accent-soft); padding:2px 8px; border-radius:99px; white-space:nowrap; }
-  .bar { height:6px; background:var(--line); border-radius:3px; margin:8px 0 4px; overflow:hidden; }
-  .bar i { display:block; height:100%; background:var(--accent); }
-  details { margin-top:4px; }
-  summary { cursor:pointer; color:var(--muted); font-size:12px; }
-  details li { color:var(--muted); font-size:12px; margin:3px 0; }
-  .party { border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; }
-  .party .top { display:flex; justify-content:space-between; align-items:center; }
-  .party .state { font-size:12px; color:var(--muted); }
-  .party .state.live::before { content:"● "; color:var(--accent); }
-  .transcript { max-height:170px; overflow:auto; margin-top:8px; border-top:1px solid var(--line); padding-top:6px; }
-  .turn { font-size:12.5px; margin:4px 0; }
-  .turn .who { color:var(--muted); font-size:11px; margin-right:6px; }
-  .turn.agent .who { color:var(--accent); }
-  .score { margin-top:10px; }
-  .score .line { display:flex; justify-content:space-between; font-size:13px; }
-  .claim { border:1px solid var(--accent); border-radius:8px; padding:14px; margin-top:16px; }
-  .claim pre { white-space:pre-wrap; font:12.5px/1.5 inherit; margin:8px 0; color:var(--ink); }
-  .approve { display:flex; gap:8px; align-items:center; margin-top:10px; }
-  .muted { color:var(--muted); }
-  .empty { color:var(--muted); font-size:13px; }
+  :root {
+    --ground: #FBFBFA; --surface: #F2F2F0; --line: #E6E6E3; --tick: #C8C8C4;
+    --muted: #6A6A66; --ink: #121212;
+    /* The only colour on the page. It marks what the graph could not rule out, and what needs a person. */
+    --accent: #2B3FD6;
+    --font: "Helvetica Neue", Helvetica, Inter, Arial, sans-serif;
+    --fig: 40px; --h1: 22px; --body: 14px; --small: 12px;
+    --pad: 32px; --col: 28px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font: var(--body)/1.45 var(--font); font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .muted { color: var(--muted); }
+  ul, ol { list-style: none; margin: 0; padding: 0; }
+  p { margin: 0; }
+
+  /* ---------- header ---------- */
+  .top { display: flex; align-items: center; gap: 28px; padding: 14px var(--pad); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .mark { display: flex; align-items: flex-end; gap: 3px; height: 16px; }
+  .mark i { width: 2px; height: 7px; background: var(--tick); }
+  .mark i:nth-child(2) { height: 16px; background: var(--accent); }
+  .word { font-size: 15px; font-weight: 500; letter-spacing: -.01em; }
+  .tagline { font-size: var(--small); color: var(--muted); white-space: nowrap; }
+  .systems { display: flex; gap: 16px; margin-left: auto; font-size: var(--small); color: var(--muted); }
+  .systems li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .systems li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--muted); }
+  .systems li.on { color: var(--ink); }
+  .systems li.on::before { background: var(--ink); border-color: var(--ink); }
+  form.start { display: flex; gap: 8px; min-width: 0; }
+  select { font: inherit; font-size: 13px; width: 320px; min-width: 0; max-width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid var(--tick); border-radius: 2px; background: #fff; color: var(--ink); }
+  button { font: inherit; font-size: 13px; font-weight: 500; padding: 8px 16px; min-height: 36px; border: 1px solid var(--ink); border-radius: 2px; background: var(--ink); color: #fff; cursor: pointer; white-space: nowrap; }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--tick); }
+  button:disabled { opacity: .4; cursor: default; }
+
+  /* ---------- case head: what this case is, what the agent is doing, where the job is ---------- */
+  .case { padding: 22px var(--pad) 18px; border-bottom: 1px solid var(--line); }
+  .case-line { display: flex; align-items: baseline; gap: 24px; }
+  h1 { font-size: var(--h1); line-height: 1.25; font-weight: 500; letter-spacing: -.01em; margin: 0; min-width: 0; }
+  h1 .id { color: var(--muted); font-weight: 400; margin-right: 10px; }
+  .agent { margin-left: auto; display: flex; align-items: baseline; gap: 12px; font-size: 13px; white-space: nowrap; }
+  .agent time { color: var(--muted); min-width: 3.2em; text-align: right; }
+  .agent.wait #agent-text { color: var(--accent); }
+  .stages { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 18px; }
+  .stages li { font-size: var(--small); color: var(--muted); }
+  .stages li i { display: block; height: 3px; background: var(--line); margin-bottom: 7px; transition: background .3s; }
+  .stages li.done i, .stages li.now i { background: var(--ink); }
+  .stages li.done { color: var(--ink); }
+  .stages li.now { color: var(--ink); font-weight: 500; }
+  .stages li.wait i { background: var(--accent); }
+  .stages li.wait { color: var(--accent); }
+
+  /* ---------- three columns ---------- */
+  main { display: grid; grid-template-columns: 280px minmax(0, 1fr) 400px; min-height: 0; }
+  .col { overflow: auto; padding: 24px var(--col) 48px; min-height: 0; }
+  .col + .col { border-left: 1px solid var(--line); }
+  section + section { margin-top: 44px; }
+  section[hidden] { display: none; }
+  h2 { display: flex; gap: 10px; font-size: var(--small); font-weight: 500; letter-spacing: .01em; margin: 0 0 16px; padding-top: 10px; border-top: 1px solid var(--ink); }
+  h2 .n { color: var(--muted); font-weight: 400; }
+  h2 .aside { margin-left: auto; color: var(--muted); font-weight: 400; }
+  .lede { font-size: 15px; line-height: 1.45; max-width: 62ch; }
+  .lede b { font-weight: 500; }
+  .note { font-size: 13px; color: var(--muted); max-width: 70ch; margin-top: 6px; }
+  .sub { font-size: var(--small); color: var(--muted); margin: 26px 0 0; }
+  .empty { font-size: 13px; color: var(--muted); max-width: 40ch; }
+
+  /* timeline: done steps filled, the latest a ring, a step waiting on a person in the accent */
+  .rail li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 0 0 14px 20px; font-size: 13px; line-height: 1.4; }
+  .rail li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+  .rail li::after { content: ""; position: absolute; left: 5px; top: 15px; bottom: 1px; width: 1px; background: var(--line); }
+  .rail li:last-child::after { display: none; }
+  .rail li.now::before { background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .rail li.wait::before { background: var(--accent); box-shadow: none; }
+  .rail li.wait { color: var(--accent); }
+  .rail time { color: var(--muted); font-size: var(--small); }
+
+  /* trace: the graph walk, one node per hop */
+  .walk li { position: relative; display: grid; grid-template-columns: 136px auto minmax(0, 1fr); column-gap: 14px; align-items: baseline; padding: 5px 0 5px 22px; font-size: 13px; }
+  .walk li::before { content: ""; position: absolute; left: 3px; top: 11px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+  .walk li::after { content: ""; position: absolute; left: 6px; top: 20px; bottom: -9px; width: 1px; background: var(--line); }
+  .walk li:last-child::after { display: none; }
+  .walk .lbl { color: var(--muted); font-size: var(--small); }
+  .walk .code { font-weight: 500; white-space: nowrap; }
+  .walk .det { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .walk li.fail::before { background: var(--accent); }
+  .walk li.fail .det { color: var(--accent); }
+
+  /* radius: the figures are the loudest thing on the screen */
+  .figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 10px; border-top: 1px solid var(--line); }
+  .fig { padding: 10px 12px 16px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); min-width: 0; }
+  .fig:nth-child(4n+1) { border-left: 0; padding-left: 0; }
+  .fig span { display: block; font-size: var(--small); color: var(--muted); margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fig b { display: block; font-size: var(--fig); font-weight: 400; line-height: 1; letter-spacing: -.025em; white-space: nowrap; }
+
+  /* the ledger: one tick per lot, haulier or customer the graph looked at; tall ticks are the ones acted on */
+  .ledger { display: grid; gap: 22px; margin: 22px 0 0; }
+  .lrow .head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--small); color: var(--muted); }
+  .ticks { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 3px; min-height: 30px; margin: 8px 0; padding-bottom: 1px; border-bottom: 1px solid var(--line); }
+  .ticks i { width: 2px; height: 10px; background: var(--tick); }
+  .ticks i.on { height: 28px; background: var(--accent); }
+  .lrow p { font-size: 13px; max-width: 76ch; }
+  .lrow p b { font-weight: 500; color: var(--accent); }
+
+  /* suspects: a table of decisions, each with its evidence one click away */
+  .table-head, .sus > li > .row { display: grid; grid-template-columns: minmax(0, 1fr) 168px 104px; column-gap: 14px; align-items: baseline; }
+  .table-head { margin-top: 30px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: var(--small); color: var(--muted); }
+  .table-head span:last-child, .sus .pct { text-align: right; }
+  .sus > li { padding: 11px 0 12px; border-bottom: 1px solid var(--line); }
+  .sus .name { font-weight: 500; }
+  .role { color: var(--muted); font-size: var(--small); font-weight: 400; margin-left: 8px; white-space: nowrap; }
+  .sus .dec { font-size: 13px; }
+  .sus .call .dec { color: var(--accent); }
+  .sus .cleared .dec, .sus .cleared .name { color: var(--muted); }
+  .sus .pct { font-size: 15px; }
+  .why { font-size: var(--small); color: var(--muted); margin-top: 4px; max-width: 80ch; }
+  details { margin-top: 6px; font-size: var(--small); }
+  summary { cursor: pointer; color: var(--muted); width: max-content; }
+  summary:hover { color: var(--ink); }
+  details ul { margin: 6px 0 0; display: grid; gap: 4px; }
+  details li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; color: var(--ink); line-height: 1.4; max-width: 80ch; }
+  details li .eid { color: var(--muted); }
+
+  /* calls */
+  .party { padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+  .party .row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .party .name { flex: 0 1 auto; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .party .role { margin-left: 0; }
+  .party .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed var(--tick); }
+  .party.live .dot { border: 0; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+  .party.done .dot { border: 0; background: var(--ink); }
+  .party .state { margin-left: auto; font-size: var(--small); color: var(--muted); white-space: nowrap; }
+  .party.live .state { color: var(--accent); }
+  .party .why { margin-left: 19px; }
+  .transcript { margin: 10px 0 0 19px; padding: 8px 10px; background: var(--surface); max-height: 136px; overflow: auto; font-size: 12.5px; line-height: 1.4; }
+  .transcript:empty { display: none; }
+  .turn { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; padding: 2px 0; }
+  .turn .who { color: var(--muted); font-size: 11px; padding-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .party details { margin-left: 19px; }
+  .party details .transcript { margin-left: 0; }
+  .party .tlabel { margin-top: 12px; }
+  .answers { margin: 6px 0 0; display: grid; gap: 6px; }
+  .answers li { display: block; max-width: none; }
+  .answers .q { display: block; color: var(--muted); }
+
+  /* fault: the same tick, as a 50-step meter (one tick is 2%) */
+  .scores > li { padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+  .scores .row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .scores .name { font-weight: 500; }
+  .scores .share { margin-left: auto; font-size: 28px; line-height: 1; letter-spacing: -.02em; }
+  .meter { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); height: 14px; margin: 9px 0 6px; }
+  .meter i { width: 2px; background: var(--line); }
+  .meter i.on { background: var(--accent); }
+  .unknown .meter i.on { background: var(--muted); } /* share no party explains is not an accusation */
+  .conf { font-size: var(--small); color: var(--muted); }
+  .conf b { font-weight: 500; color: var(--ink); }
+
+  /* claim */
+  .claim-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .claim-head .k { display: block; font-size: var(--small); color: var(--muted); margin-bottom: 8px; }
+  .claim-head .cp { font-size: var(--h1); font-weight: 500; letter-spacing: -.01em; }
+  .claim-head .amt { text-align: right; }
+  .claim-head .amt b { font-size: var(--fig); font-weight: 400; line-height: 1; letter-spacing: -.025em; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 20px 0 0; border-top: 1px solid var(--line); }
+  .facts div { padding: 10px 14px 12px 0; min-width: 0; }
+  .facts dt { font-size: var(--small); color: var(--muted); }
+  .facts dd { margin: 4px 0 0; font-size: 13px; }
+  .breakdown { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  .breakdown th { text-align: left; font-weight: 400; font-size: var(--small); color: var(--muted); padding: 0 0 6px; border-bottom: 1px solid var(--line); }
+  .breakdown td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+  .breakdown .num { text-align: right; padding-right: 0; white-space: nowrap; }
+  .breakdown tfoot td { color: var(--muted); border-bottom: 0; }
+  .approve { margin-top: 22px; padding: 16px 18px; background: var(--surface); border-left: 2px solid var(--accent); }
+  .approve .k { font-size: var(--small); color: var(--accent); }
+  .approve ul { margin: 8px 0 14px; display: grid; gap: 4px; font-size: 13px; }
+  .approve ul li::before { content: "– "; color: var(--muted); }
+  .btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btns .muted { font-size: var(--small); margin-left: 6px; }
+  .decided { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+  .decided b { font-weight: 500; }
+  pre { white-space: pre-wrap; font: 12.5px/1.55 var(--font); margin: 8px 0 0; padding: 12px 14px; background: var(--surface); color: var(--ink); max-width: 86ch; }
+
+  .in { animation: fade .16s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(2px); } }
+  @keyframes pulse { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) {
+    .in, .party.live .dot { animation: none; }
+    .stages li i { transition: none; }
+  }
+
+  /* ---------- smaller screens: the page scrolls instead of the columns ---------- */
+  @media (max-width: 1180px) {
+    body { display: block; height: auto; }
+    main { grid-template-columns: minmax(0, 1fr) 360px; }
+    .col { overflow: visible; }
+    .col-left { grid-column: 1 / -1; grid-row: 2; border-top: 1px solid var(--line); }
+    .col + .col { border-left: 0; }
+    .col-right { border-left: 1px solid var(--line) !important; }
+    .tagline { display: none; }
+    select { width: 240px; }
+  }
+  @media (max-width: 760px) {
+    :root { --pad: 18px; --col: 18px; --fig: 28px; --h1: 18px; }
+    .top { flex-wrap: wrap; gap: 12px 16px; }
+    .systems { order: 3; width: 100%; margin-left: 0; flex-wrap: wrap; gap: 6px 14px; }
+    form.start { width: 100%; order: 4; }
+    select { flex: 1 1 0; width: 0; }
+    select, button { min-height: 44px; }
+    .case-line { flex-direction: column; gap: 8px; }
+    .agent { margin-left: 0; }
+    .stages { gap: 4px; }
+    .stages li { font-size: 10.5px; }
+    main { display: block; }
+    .col-right { border-left: 0 !important; border-top: 1px solid var(--line); }
+    .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fig:nth-child(4n+1) { border-left: 1px solid var(--line); padding-left: 12px; }
+    .fig:nth-child(2n+1) { border-left: 0; padding-left: 0; }
+    .walk li { grid-template-columns: minmax(0, 1fr); }
+    .walk .det { white-space: normal; }
+    .table-head, .sus > li > .row { grid-template-columns: minmax(0, 1fr) 96px; }
+    .table-head span:nth-child(2) { display: none; }
+    .sus .dec { grid-column: 1; grid-row: 2; }
+    .ticks { gap: 3px 1px; }
+    .ticks i { width: 1.5px; }
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Recourse</h1>
-  <span class="sub">Finds who caused a failure and gets the money back</span>
-  <span class="grow"></span>
-  <span class="status" id="status"></span>
-  <input id="code" value="CP-2602" aria-label="Complaint code">
-  <button id="start">Start case</button>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="word">Recourse</span>
+    <span class="tagline">Finds who caused a failure and recovers the cost</span>
+  </div>
+  <ul class="systems" id="systems" aria-label="Connections"></ul>
+  <form class="start" id="start">
+    <label for="code" class="sr">Complaint</label>
+    <select id="code"><option value="CP-2602">CP-2602</option></select>
+    <button type="submit">Start case</button>
+  </form>
 </header>
+
+<div class="case">
+  <div class="case-line">
+    <h1 id="title">No open case</h1>
+    <p class="agent" id="agent" aria-live="polite"><span id="agent-text">Waiting for a complaint</span><time id="clock"></time></p>
+  </div>
+  <ol class="stages" id="stages" aria-label="Case stages"></ol>
+</div>
+
 <main>
-  <section>
-    <h2>Case timeline</h2>
-    <div id="timeline"><p class="empty">Start a case from a complaint, Slack or a phone call.</p></div>
-  </section>
-  <section>
-    <h2>Trace in TuringDB</h2>
-    <div id="trace"></div>
-    <div id="radius"></div>
-    <div id="suspects"></div>
-    <div id="claim"></div>
-  </section>
-  <section>
-    <h2>Parties</h2>
-    <div id="parties"><p class="empty">The agent only contacts parties the graph cannot clear.</p></div>
-    <div id="scores"></div>
-  </section>
+  <aside class="col col-left" aria-label="Case timeline">
+    <section>
+      <h2><span class="n">00</span>Timeline</h2>
+      <ol class="rail" id="timeline"></ol>
+      <p class="empty" id="timeline-empty">A case starts from a complaint picked here, from Slack, or from a phone call.</p>
+    </section>
+  </aside>
+
+  <div class="col col-mid" id="mid">
+    <section id="s-trace">
+      <h2><span class="n">01</span>Trace<span class="aside" id="category"></span></h2>
+      <p class="lede" id="trace-lede">Recourse follows a failed delivery back through the supply chain graph. It rules out every party the records can clear, calls only the ones left, scores who is at fault with evidence, and files the claim once a person approves.</p>
+      <ol class="walk" id="trace"></ol>
+      <div id="radius"></div>
+    </section>
+    <section id="s-narrow" hidden>
+      <h2><span class="n">02</span>Narrow<span class="aside">Before any call</span></h2>
+      <div id="narrow"></div>
+    </section>
+    <section id="s-claim" hidden>
+      <h2><span class="n">05</span><span id="claim-title">Claim</span></h2>
+      <div id="claim"></div>
+      <div id="approve-box"></div>
+      <p class="note" id="claim-notes"></p>
+    </section>
+  </div>
+
+  <aside class="col col-right" aria-label="Calls and fault">
+    <section id="s-calls">
+      <h2><span class="n">03</span>Calls<span class="aside" id="calls-aside"></span></h2>
+      <div id="parties"><p class="empty">Only parties the graph cannot rule out get a call. They are called at the same time.</p></div>
+    </section>
+    <section id="s-fault" hidden>
+      <h2><span class="n">04</span>Fault<span class="aside">Share · confidence</span></h2>
+      <ul class="scores" id="scores"></ul>
+    </section>
+  </aside>
 </main>
+
 <script>
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const eur = x => "EUR " + Math.round(x || 0).toLocaleString("en-GB");
-let source = null, caseId = null, evidence = {};
+const eurShort = x => x >= 1e6 ? `€${(x / 1e6).toFixed(2)}m` : x >= 1e4 ? `€${Math.round(x / 1e3)}k` : `€${Math.round(x || 0).toLocaleString("en-GB")}`;
+const pct = x => Math.round((x || 0) * 100) + "%";
+const clockTime = at => new Date(at).toLocaleTimeString("en-GB");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const CALLED = new Set(["contact", "contain"]);
+const DECISION = {contact: "Call", contain: "Call for containment", ticket: "Work item, no call", cleared: "Cleared, no call"};
+const CHANNEL = {simulated: "simulated", polyai_voice: "live voice", polyai_phone: "phone", polyai_realtime: "PolyAI"};
+const STAGES = ["Trace", "Narrow", "Call", "Score", "Approve", "Recover"];
+
+let source = null, caseId = null, S = null;
+
+$("stages").innerHTML = STAGES.map(s => `<li><i></i>${s}</li>`).join("");
+
+function fresh() {
+  return {evidence: {}, hops: [], suspects: [], customers: null, active: new Set(), questions: {}, answers: {},
+          start: null, end: null, scores: [], claim: null};
+}
 
 fetch("/api/status").then(r => r.json()).then(s => {
-  $("status").textContent = `Graph: ${s.graph} · PolyAI: ${s.polyai ? "on" : "off"} · Claude: ${s.claude ? "on" : "off"} · Slack: ${s.slack ? "on" : "off"}`
-    + (s.voice_party ? ` · Live voice: ${s.voice_party}` : "")
-    + (s.phone_parties.length ? ` · Phone: ${s.phone_parties.length} ${s.phone_parties.length === 1 ? "party" : "parties"}${s.phone_dry_run ? " (dry run)" : ""}` : "");
-});
+  const sys = [
+    [s.graph === "live", s.graph === "live" ? "TuringDB" : "Graph fixture"],
+    [s.polyai, "PolyAI"], [s.claude, "Claude"], [s.slack, "Slack"],
+  ];
+  if (s.voice_party) sys.push([true, "Live voice: " + s.voice_party]);
+  if (s.phone_parties?.length) sys.push([true, `Phone: ${plural(s.phone_parties.length, "party", "parties")}${s.phone_dry_run ? " (dry run)" : ""}`]);
+  $("systems").innerHTML = sys.map(([on, name]) => `<li class="${on ? "on" : ""}" title="${on ? "Connected" : "Off"}">${esc(name)}</li>`).join("");
+  loadComplaints(s.default_complaint);
+}).catch(() => loadComplaints());
 
-$("start").onclick = async () => {
-  const r = await fetch("/api/cases", {method:"POST", headers:{"Content-Type":"application/json"},
+// Every complaint in the graph, grouped by kind, so any of them can be run on stage.
+async function loadComplaints(selected = "CP-2602") {
+  $("code").innerHTML = `<option value="${esc(selected)}">${esc(selected)}</option>`;
+  let rows = [];
+  try { rows = await (await fetch("/api/complaints")).json(); } catch (e) { return; }
+  if (!Array.isArray(rows) || !rows.length) return;
+  const groups = {};
+  rows.forEach(r => (groups[r.category] ||= []).push(r));
+  $("code").innerHTML = Object.keys(groups).sort().map(g => `<optgroup label="${esc(g)} (${groups[g].length})">` +
+    groups[g].map(r => `<option value="${esc(r.code)}"${r.code === selected ? " selected" : ""}>${esc(r.code)} · ${esc(r.customer)} · ${esc((r.text || "").slice(0, 48))}</option>`).join("") +
+    "</optgroup>").join("");
+}
+
+$("start").onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch("/api/cases", {method: "POST", headers: {"Content-Type": "application/json"},
                                        body: JSON.stringify({complaint: $("code").value})});
   watch((await r.json()).id);
 };
 
 function reset() {
-  ["timeline","trace","radius","suspects","claim","parties","scores"].forEach(id => $(id).innerHTML = "");
-  evidence = {};
+  S = fresh();
+  ["timeline", "trace", "radius", "narrow", "claim", "approve-box", "claim-notes", "scores", "category", "calls-aside"]
+    .forEach(id => $(id).innerHTML = "");
+  $("parties").innerHTML = `<p class="empty">Only parties the graph cannot rule out get a call. They are called at the same time.</p>`;
+  ["s-narrow", "s-claim", "s-fault"].forEach(id => $(id).hidden = true);
+  $("claim-title").textContent = "Claim";
+  $("timeline-empty").hidden = false;
+  $("trace-lede").hidden = true;
+  $("title").textContent = "Opening case";
+  stage(0);
+  agent("Starting");
 }
 
 function watch(id) {
   if (source) source.close();
-  reset(); caseId = id;
+  caseId = id;
+  reset();
   history.replaceState(null, "", "?case=" + id);
   source = new EventSource(`/api/cases/${id}/events`);
   source.onmessage = m => handle(JSON.parse(m.data));
 }
 
-function log(ev, text) {
-  const t = new Date(ev.at).toLocaleTimeString("en-GB");
-  $("timeline").insertAdjacentHTML("beforeend", `<div class="event"><time>${t}</time>${esc(text)}</div>`);
-  $("timeline").scrollTop = 1e9;
+// i is the active stage; earlier ones are done. wait marks a stage blocked on a person.
+function stage(i, {wait = false, all = false} = {}) {
+  [...$("stages").children].forEach((li, k) => {
+    li.className = all || k < i ? "done" : k === i ? (wait ? "now wait" : "now") : "";
+  });
 }
+
+function agent(text, wait = false) {
+  $("agent-text").textContent = text;
+  $("agent").classList.toggle("wait", wait);
+}
+
+setInterval(() => {
+  if (!S?.start) { $("clock").textContent = ""; return; }
+  const s = Math.max(0, Math.round(((S.end ?? Date.now()) - S.start) / 1000));
+  $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}, 500);
+
+function log(ev, text, cls = "") {
+  $("timeline-empty").hidden = true;
+  const tl = $("timeline");
+  tl.querySelector(".now")?.classList.remove("now");
+  tl.insertAdjacentHTML("beforeend", `<li class="in now ${cls}"><span>${esc(text)}</span><time>${clockTime(ev.at)}</time></li>`);
+  tl.closest(".col").scrollTop = 1e9;
+}
+
+// On the wide layout each column scrolls on its own, so it follows the newest section; on narrow screens the reader scrolls.
+const followable = matchMedia("(min-width: 1181px)");
+function reveal(id) {
+  const el = $(id);
+  el.hidden = false;
+  if (followable.matches) el.scrollIntoView({behavior: reducedMotion ? "auto" : "smooth", block: "start"});
+}
+
+function evidenceList(ids) {
+  const items = (ids || []).map(i => S.evidence[i]).filter(Boolean);
+  if (!items.length) return "";
+  return `<details><summary>Evidence (${items.length})</summary><ul>${items.map(e =>
+    `<li><span class="eid">${esc(e.id)}</span><span>${esc(e.summary)}</span></li>`).join("")}</ul></details>`;
+}
+
+const roleOf = sid => S.suspects.find(s => s.sid === sid)?.role || "";
+
+// ---------- 01 Trace ----------
+
+function traceHop(ev) {
+  S.hops.push(ev);
+  if (ev.label === "Complaint") {
+    $("title").innerHTML = `<span class="id">${esc(ev.code)}</span>${esc(ev.detail)}`;
+  }
+  const failed = /:\s*fail\b/i.test(ev.detail || "");
+  $("trace").insertAdjacentHTML("beforeend", `<li class="in${failed ? " fail" : ""}">
+    <span class="lbl">${esc(ev.label)}</span><span class="code">${esc(ev.code)}</span>
+    <span class="det" title="${esc(ev.detail)}">${esc(ev.detail)}</span></li>`);
+}
+
+// Two radius shapes: the generic {title, stats} and the older flat fields.
+function radiusStats(ev) {
+  if (Array.isArray(ev.stats)) return {title: ev.title || "Recall radius", stats: ev.stats};
+  return {title: "Recall radius", stats: [
+    {value: ev.raw_lots, label: "suspect raw lots"}, {value: `${Math.round(ev.raw_tonnes || 0).toLocaleString("en-GB")} t`, label: "ethylene"},
+    {value: ev.eo_lots, label: "ethylene oxide lots"}, {value: ev.finished_lots, label: "finished lots"},
+    {value: ev.shipments, label: "deliveries"}, {value: ev.customers, label: "customers"},
+    {value: ev.countries, label: "countries"}, {value: eurShort(ev.invoiced_eur), label: "invoiced"},
+  ].filter(s => s.value !== undefined && s.value !== null)};
+}
+
+function radius(ev) {
+  const {title, stats} = radiusStats(ev);
+  const customers = stats.find(s => /^customers?$/i.test(s.label));
+  S.customers = customers ? parseInt(String(customers.value).replace(/,/g, ""), 10) : null;
+  $("radius").innerHTML = `<p class="sub">${esc(title)}</p><div class="figs in">${stats.map(s =>
+    `<div class="fig"><span title="${esc(s.label)}">${esc(s.label)}</span><b>${esc(typeof s.value === "number" ? s.value.toLocaleString("en-GB") : s.value)}</b></div>`).join("")}</div>`;
+  return title;
+}
+
+// ---------- 02 Narrow ----------
+
+function ticks(total, marked) {
+  return `<div class="ticks" aria-hidden="true">${"<i class=on></i>".repeat(marked)}${"<i></i>".repeat(Math.max(total - marked, 0))}</div>`;
+}
+
+// Rows only appear when the case's own records hold the numbers; nothing is drawn from a guess.
+function ledgerRows(ev) {
+  const rows = [];
+  const supplier = S.suspects.find(s => s.role === "supplier" && CALLED.has(s.decision));
+  const base = supplier?.evidence.map(e => e.summary.match(/(\d+) lots passed at ([\d.]+\s*\S*?) on average; (\d+) failed at ([\d.]+\s*\S*?)\.?$/)).find(Boolean);
+  if (base) {
+    const [, passed, passAvg, failed, failAvg] = base;
+    const site = S.hops.find(h => h.label === "Supplier site")?.code;
+    rows.push({head: `Raw lots from ${site || "the supplier site"}, same weeks`, total: +passed + +failed, marked: +failed,
+               text: `<b>${failed} failed</b> at ${esc(failAvg)} on average. ${passed} passed at ${esc(passAvg)}. Only the failed lots lead to this complaint.`});
+  }
+  const carriers = S.suspects.filter(s => s.role === "carrier" && CALLED.has(s.decision));
+  const otherCarriers = +((ev.message || "").match(/(\d+) other hauliers/)?.[1] || 0);
+  if (carriers.length + otherCarriers > 1) {
+    rows.push({head: "Hauliers that carried the affected goods", total: carriers.length + otherCarriers, marked: carriers.length,
+               text: `<b>${carriers.length} called:</b> ${esc(carriers.map(c => c.name).join(", ") || "none")}. ` +
+                     `${otherCarriers} not called: the same fault came through different hauliers.`});
+  }
+  const customers = S.suspects.filter(s => s.role === "customer" && CALLED.has(s.decision));
+  if (S.customers > 2) {
+    rows.push({head: "Customers who received affected goods", total: S.customers, marked: customers.length,
+               text: customers.length
+                 ? `<b>${customers.length} called for containment:</b> ${esc(customers.map(c => c.name).join(", "))}. ${S.customers - customers.length} get a written notice.`
+                 : `${S.customers} get a written notice. None needs a call.`});
+  }
+  return rows;
+}
+
+function suspects(ev) {
+  S.suspects = ev.suspects || [];
+  S.suspects.forEach(s => (s.evidence || []).forEach(e => S.evidence[e.id] = e));
+  const calls = S.suspects.filter(s => CALLED.has(s.decision)).length;
+  const rows = ledgerRows(ev);
+  $("narrow").innerHTML = `
+    <p class="lede">${calls ? `<b>${plural(calls, "call", "calls")}.</b> The records rule out or cover everyone else, and the evidence is listed for each.`
+                            : "<b>No calls.</b> The records explain this complaint."}</p>
+    ${ev.message && !rows.length ? `<p class="note">${esc(ev.message)}</p>` : ""}
+    ${rows.length ? `<div class="ledger">${rows.map(r => `<div class="lrow in">
+        <div class="head"><span>${esc(r.head)}</span><span>${r.total.toLocaleString("en-GB")}</span></div>
+        ${ticks(r.total, r.marked)}<p>${r.text}</p></div>`).join("")}</div>` : ""}
+    <div class="table-head"><span>Party</span><span>Decision</span><span>From the graph</span></div>
+    <ul class="sus">${S.suspects.map(s => `<li class="in">
+      <div class="row ${CALLED.has(s.decision) ? "call" : s.decision}">
+        <span><span class="name">${esc(s.name)}</span><span class="role">${esc(s.role)}</span></span>
+        <span class="dec">${DECISION[s.decision] || esc(s.decision)}</span>
+        <span class="pct" title="Likelihood of fault from the graph alone">${pct(s.prior)}</span>
+      </div>
+      <p class="why">${esc(s.reason)}</p>
+      ${evidenceList((s.evidence || []).map(e => e.id))}</li>`).join("")}</ul>`;
+  reveal("s-narrow");
+  if (calls) $("calls-aside").textContent = `${plural(calls, "party", "parties")}, in parallel`;
+}
+
+// ---------- 03 Calls ----------
 
 function partyCard(ev) {
   const id = "p-" + ev.party.replace(/[^a-z0-9]/gi, "_");
-  let el = document.getElementById(id);
+  let el = $(id);
   if (!el) {
-    $("parties").insertAdjacentHTML("beforeend", `<div class="party" id="${id}">
-      <div class="top"><b>${esc(ev.party_name)}</b><span class="state live">Calling</span></div>
-      <div class="muted" style="font-size:12px">${esc(ev.reason || "")}</div>
-      <div class="transcript"></div><div class="score"></div></div>`);
-    el = document.getElementById(id);
+    $("parties").querySelector(".empty")?.remove();
+    $("parties").insertAdjacentHTML("beforeend", `<article class="party in" id="${id}">
+      <div class="row"><span class="dot" aria-hidden="true"></span><span class="name" title="${esc(ev.party_name)}">${esc(ev.party_name)}</span>
+        <span class="role">${esc(roleOf(ev.party))}</span><span class="state">Waiting</span></div>
+      <p class="why">${esc(ev.reason || "")}</p>
+      <ol class="transcript"></ol></article>`);
+    el = $(id);
   }
   return el;
 }
 
-function evidenceList(ids) {
-  const items = (ids || []).map(i => evidence[i]).filter(Boolean)
-    .map(e => `<li><b>${esc(e.id)}</b> ${esc(e.summary)}</li>`).join("");
-  return items ? `<details><summary>Evidence (${ids.length})</summary><ul>${items}</ul></details>` : "";
+function callState(ev, text, cls) {
+  const el = partyCard(ev);
+  el.querySelector(".state").textContent = text;
+  if (cls) { el.classList.remove("live", "done"); el.classList.add(cls); }
+  return el;
 }
+
+function answerCount(party) {
+  const got = (S.answers[party] || []).length, of = S.questions[party];
+  return of ? `${got} of ${of} answers` : plural(got, "answer", "answers");
+}
+
+// A finished call folds away: what was recorded is one click off, and the transcript stays behind it.
+function foldCall(ev) {
+  const el = partyCard(ev);
+  const how = CHANNEL[ev.channel] || ev.channel || "";
+  const recorded = Object.entries(ev.answers || {}).map(([q, a]) => ({q, a: a?.answer ?? a}));
+  const answers = recorded.length ? recorded : (S.answers[ev.party] || []);
+  const transcript = el.querySelector(".transcript");
+  const turns = transcript.children.length;
+  const fold = document.createElement("details");
+  fold.innerHTML = `<summary>${plural(answers.length, "answer", "answers")} recorded${how ? ` · ${esc(how)}` : ""}</summary>
+    <ul class="answers">${answers.map(x => `<li><span class="q">${esc(String(x.q).replace(/_/g, " "))}</span>${esc(x.a)}</li>`).join("")}</ul>
+    ${turns ? `<p class="sub tlabel">Transcript, ${plural(turns, "turn", "turns")}</p>` : ""}`;
+  fold.append(transcript);
+  el.append(fold);
+}
+
+function agentCalls() {
+  agent(S.active.size ? `Talking to ${plural(S.active.size, "party", "parties")}` : "Scoring fault");
+}
+
+// ---------- 04 Fault ----------
+
+function scores(ev) {
+  Object.assign(S.evidence, ev.evidence || {});
+  S.scores = [...(ev.scores || [])].sort((a, b) => b.share - a.share);
+  $("scores").innerHTML = S.scores.map(f => {
+    const on = Math.round(f.share * 50);
+    const toPerson = f.share > 0 && f.confidence < 0.85;
+    return `<li class="in${f.party_sid === "unknown" ? " unknown" : ""}">
+      <div class="row"><span class="name">${esc(f.party_sid === "unknown" ? "Unknown" : f.party_name)}</span>
+        <span class="role">${esc(roleOf(f.party_sid))}</span><span class="share">${pct(f.share)}</span></div>
+      <div class="meter" aria-hidden="true">${"<i class=on></i>".repeat(on)}${"<i></i>".repeat(50 - on)}</div>
+      <p class="conf">Confidence <b>${f.confidence.toFixed(2)}</b>${toPerson ? " · below 0.85, so a person decides" : ""}</p>
+      <p class="why">${esc(f.rationale)}</p>${evidenceList(f.evidence_ids)}</li>`;
+  }).join("");
+  reveal("s-fault");
+}
+
+// ---------- 05 Claim ----------
+
+function claim(c) {
+  S.claim = c;
+  const share = S.scores.find(f => f.party_sid === c.counterparty_sid)?.share;
+  const loss = (c.breakdown || []).reduce((t, b) => t + (b.amount_eur || 0), 0);
+  const facts = [["Reply by", esc(c.deadline)], ["Basis", esc(c.basis)],
+                 ["Above the cap", c.uncovered_eur ? `${eur(c.uncovered_eur)}, referred to the insurer` : "Nothing"],
+                 ["Status", `<span id="claim-status">${c.status === "draft" ? "Draft" : esc(c.status)}</span>`]];
+  $("claim").innerHTML = `<div class="in">
+    <div class="claim-head">
+      <div><span class="k">Recovery claim against</span><span class="cp">${esc(c.counterparty)}</span></div>
+      <div class="amt"><span class="k">Amount</span><b>${eur(c.amount_eur)}</b></div>
+    </div>
+    <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+    ${c.breakdown?.length ? `<table class="breakdown">
+      <thead><tr><th>Loss</th><th>Basis</th><th class="num">Amount</th></tr></thead>
+      <tbody>${c.breakdown.map(b => `<tr><td>${esc(b.item)}</td><td class="muted">${esc(b.basis)}</td><td class="num">${eur(b.amount_eur)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td colspan="3">Total loss ${eur(loss)}${share !== undefined ? `. At ${pct(share)} fault: ${eur(loss * share)}` : ""}${c.cap_eur ? `. Liability cap ${eur(c.cap_eur)}` : ""}.</td></tr></tfoot>
+    </table>` : ""}
+    ${c.text ? `<details><summary>Read the claim letter</summary><pre>${esc(c.text)}</pre></details>` : ""}
+  </div>`;
+  reveal("s-claim");
+}
+
+function approvalRequested(ev) {
+  if (!S.claim) $("claim-title").textContent = "Approval";
+  $("approve-box").innerHTML = `<div class="approve in">
+    <p class="k">Needs a person · approver ${esc(ev.approver)}</p>
+    <ul>${(ev.items || []).map(i => `<li>${esc(i)}</li>`).join("")}</ul>
+    <div class="btns"><button id="ok">Approve</button><button class="ghost" id="no">Reject</button>
+      <span class="muted">or in Slack</span></div></div>`;
+  $("ok").onclick = () => decide("approve");
+  $("no").onclick = () => decide("reject");
+  reveal("s-claim");
+}
+
+function approvalDecided(ev) {
+  const word = {approve: "Approved", reject: "Rejected", timeout: "No decision in time"}[ev.decision] || ev.decision;
+  $("approve-box").innerHTML = `<p class="decided in"><b>${esc(word)}</b> by ${esc(ev.by)} at ${clockTime(ev.at)}.</p>`;
+  if ($("claim-status")) $("claim-status").textContent = ev.decision === "approve" ? "Approved, filed" : "On hold";
+}
+
+function note(text) {
+  $("claim-notes").insertAdjacentHTML("beforeend", `<span class="in">${esc(text)} </span>`);
+}
+
+// ---------- events ----------
 
 function handle(ev) {
   switch (ev.kind) {
-    case "case_started": log(ev, ev.message); break;
-    case "trace_hop":
-      $("trace").insertAdjacentHTML("beforeend", `<div class="hop"><span class="dot"></span><div>
-        <div class="label">${esc(ev.label)}</div><div class="code">${esc(ev.code)}</div><div class="detail">${esc(ev.detail)}</div></div></div>`);
+    case "case_started":
+      S.start = Date.parse(ev.at);
+      S.code = (ev.message || "").match(/Complaint (\S+)/)?.[1];
+      if ([...$("code").options].some(o => o.value === S.code)) $("code").value = S.code;
+      $("title").innerHTML = `<span class="id">${esc(S.code || "")}</span>Tracing the complaint`;
+      agent("Tracing the complaint in the graph");
+      log(ev, ev.message);
       break;
-    case "radius": {
-      const s = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
-      $("radius").innerHTML = `<h3>Recall radius</h3><div class="radius">
-        ${s(ev.raw_lots, "contaminated raw lots")}${s(Math.round(ev.raw_tonnes).toLocaleString("en-GB") + " t", "ethylene")}
-        ${s(ev.eo_lots, "ethylene oxide lots")}${s(ev.finished_lots, "finished lots")}
-        ${s(ev.shipments, "deliveries")}${s(ev.customers, "customers")}${s(ev.countries, "countries")}
-        ${s(eur(ev.invoiced_eur).replace("EUR ", "€"), "invoiced")}</div>`;
-      log(ev, "Recall radius traced");
+    case "classified":
+      $("category").textContent = ev.label || "";
+      log(ev, ev.message);
       break;
-    }
+    case "trace_hop": traceHop(ev); break;
+    case "radius": radius(ev); log(ev, ev.message || "Recall radius traced"); break;
     case "suspects":
-      ev.suspects.forEach(s => s.evidence.forEach(e => evidence[e.id] = e));
-      $("suspects").innerHTML = "<h3>Who could be at fault, before any call</h3>" + ev.suspects.map(s => `
-        <div class="suspect"><div class="top"><b>${esc(s.name)}</b><span class="tag">${
-          {contact:"Call", contain:"Call for containment", ticket:"Internal ticket", cleared:"Cleared"}[s.decision]}</span></div>
-        <div class="bar"><i style="width:${Math.round(s.prior*100)}%"></i></div>
-        <div class="muted" style="font-size:12px">Graph likelihood ${Math.round(s.prior*100)}%. ${esc(s.reason)}</div>
-        ${evidenceList(s.evidence.map(e => e.id))}</div>`).join("") + `<p class="muted">${esc(ev.message)}</p>`;
+      stage(1);
+      agent("Ruling parties out from the records");
+      suspects(ev);
       log(ev, "Suspects ranked from the graph");
       break;
-    case "call_started": {
-      const how = {simulated: "simulated call", polyai_voice: "live voice call", polyai_phone: "phone call"}[ev.channel] || ev.channel;
-      const st = partyCard(ev).querySelector(".state");
-      if (ev.channel === "polyai_phone") st.textContent = "Dialling";
-      log(ev, `Contacting ${ev.party_name} (${how})`);
+    case "call_started":
+      stage(2);
+      S.active.add(ev.party);
+      S.questions[ev.party] = ev.questions?.length;
+      callState(ev, ev.channel === "polyai_phone" ? "Dialling" : "Calling", "live");
+      agentCalls();
+      log(ev, `Contacting ${ev.party_name} (${CHANNEL[ev.channel] || ev.channel})`);
       break;
-    }
-    case "call_live": partyCard(ev).querySelector(".state").textContent = "Live voice call"; log(ev, ev.message); break;
-    case "call_dialling": partyCard(ev).querySelector(".state").textContent = "Ringing"; log(ev, ev.message); break;
+    case "call_live": callState(ev, "Live voice call", "live"); log(ev, ev.message); break;
+    case "call_dialling": callState(ev, "Ringing", "live"); log(ev, ev.message); break;
+    case "call_connected": callState(ev, "On the phone", "live"); log(ev, ev.message); break;
     case "call_status": {
       const label = {queued: "Dialling", calling: "Ringing", success: "On the phone", failure: "No answer"}[ev.status];
-      if (label) partyCard(ev).querySelector(".state").textContent = label;
+      if (label) callState(ev, label);
       break;
     }
-    case "call_connected": partyCard(ev).querySelector(".state").textContent = "On the phone"; log(ev, ev.message); break;
-    case "channel_warning": log(ev, `${ev.party_name}: ${ev.message}`); break;
+    case "channel_warning": case "channel_fallback": log(ev, `${ev.party_name}: ${ev.message}`); break;
     case "turn": {
       const tr = partyCard(ev).querySelector(".transcript");
-      tr.insertAdjacentHTML("beforeend", `<div class="turn ${ev.speaker}"><span class="who">${ev.speaker === "agent" ? "Agent" : esc(ev.party_name)}</span>${esc(ev.text)}</div>`);
+      tr.insertAdjacentHTML("beforeend", `<li class="turn in"><span class="who">${ev.speaker === "agent" ? "Agent" : esc(ev.party_name)}</span><span>${esc(ev.text)}</span></li>`);
       tr.scrollTop = 1e9;
       break;
     }
-    case "channel_fallback": log(ev, `${ev.party_name}: ${ev.message}`); break;
+    case "answer":
+      (S.answers[ev.party] ||= []).push({q: ev.question_id, a: ev.answer});
+      if (S.active.has(ev.party)) callState(ev, "Calling · " + answerCount(ev.party));
+      break;
     case "call_ended": {
-      const st = partyCard(ev).querySelector(".state");
-      st.classList.remove("live"); st.textContent = ev.status === "completed" ? "Done" : ev.status;
-      (ev.evidence || []).forEach(e => evidence[e.id] = e);
-      log(ev, `${ev.party_name}: call ended (${Object.keys(ev.answers || {}).length} answers)`);
+      S.active.delete(ev.party);
+      (ev.evidence || []).forEach(e => S.evidence[e.id] = e);
+      callState(ev, ev.status === "completed" ? "Done" : ev.status, "done");
+      foldCall(ev);
+      agentCalls();
+      log(ev, `${ev.party_name}: call ended, ${plural(Object.keys(ev.answers || {}).length, "answer", "answers")}`);
       break;
     }
-    case "scores":
-      Object.assign(evidence, ev.evidence || {});
-      ev.scores.forEach(f => {
-        const html = `<div class="line"><span>Fault share <b>${Math.round(f.share*100)}%</b></span><span>Confidence ${f.confidence.toFixed(2)}</span></div>
-          <div class="bar"><i style="width:${Math.round(f.share*100)}%"></i></div>
-          <div class="muted" style="font-size:12px">${esc(f.rationale)}</div>${evidenceList(f.evidence_ids)}`;
-        const el = document.getElementById("p-" + f.party_sid.replace(/[^a-z0-9]/gi, "_"));
-        if (el) el.querySelector(".score").innerHTML = html;
-        else $("scores").insertAdjacentHTML("beforeend", `<div class="party"><b>${esc(f.party_name)}</b><div class="score">${html}</div></div>`);
-      });
-      log(ev, "Fault scored with evidence");
-      break;
-    case "claim_drafted": {
-      const c = ev.claim;
-      $("claim").innerHTML = `<div class="claim"><div class="top" style="display:flex;justify-content:space-between">
-        <b>Claim against ${esc(c.counterparty)}</b><b>${eur(c.amount_eur)}</b></div>
-        <div class="muted" style="font-size:12px">Reply by ${esc(c.deadline)} · ${esc(c.basis)}${c.uncovered_eur ? ` · ${eur(c.uncovered_eur)} above the cap, referred to insurer` : ""}</div>
-        <pre>${esc(c.text)}</pre><div id="approve-box"></div></div>`;
+    case "no_calls":
+      stage(3);
+      agent("Scoring fault");
+      $("parties").innerHTML = `<p class="empty">${esc(ev.message)}</p>`;
       log(ev, ev.message);
       break;
-    }
+    case "scores": stage(3); scores(ev); log(ev, "Fault scored with evidence"); break;
+    case "claim_drafted": agent("Drafting the claim"); claim(ev.claim); log(ev, ev.message); break;
+    case "no_claim":
+      $("claim-title").textContent = "Outcome";
+      $("claim").innerHTML = `<p class="lede in">${esc(ev.message)}</p>`;
+      reveal("s-claim");
+      log(ev, ev.message);
+      break;
+    case "notices_drafted": note(ev.message + "."); log(ev, ev.message); break;
+    case "writeback": case "writeback_failed": note("Audit trail: " + ev.message + "."); log(ev, ev.message); break;
     case "approval_requested":
-      if (!$("approve-box")) $("claim").innerHTML = `<div class="claim"><div id="approve-box"></div></div>`;
-      $("approve-box").innerHTML = `<div class="approve"><span class="muted">${ev.items.map(esc).join("<br>")}</span></div>
-        <div class="approve"><button id="ok">Approve</button><button class="ghost" id="no">Reject</button>
-        <span class="muted">or in Slack · approver: ${esc(ev.approver)}</span></div>`;
-      $("ok").onclick = () => decide("approve"); $("no").onclick = () => decide("reject");
-      log(ev, "Waiting for approval");
+      stage(4, {wait: true});
+      agent("Waiting for a person to approve", true);
+      approvalRequested(ev);
+      log(ev, "Waiting for approval", "wait");
       break;
     case "approval_decided":
-      if ($("approve-box")) $("approve-box").innerHTML = `<p><b>${ev.decision === "approve" ? "Approved" : esc(ev.decision)}</b> by ${esc(ev.by)}</p>`;
-      log(ev, ev.message); break;
-    case "writeback": case "writeback_failed": case "notices_drafted": case "case_error": case "slack_failed":
-      log(ev, ev.message); break;
-    case "case_closed": log(ev, "Case closed. " + ev.message); source.close(); break;
+      stage(5);
+      agent(ev.decision === "approve" ? "Filing the claim" : "Holding the claim");
+      approvalDecided(ev);
+      log(ev, ev.message);
+      break;
+    case "case_closed":
+      S.end = Date.parse(ev.at);
+      stage(5, {all: true});
+      agent("Case closed");
+      log(ev, "Case closed. " + ev.message);
+      source.close();
+      break;
+    case "case_error":
+      S.end = Date.parse(ev.at);
+      agent("Stopped by an error");
+      log(ev, ev.message);
+      break;
+    default:
+      if (ev.message) log(ev, ev.message);
   }
 }
 
 async function decide(d) {
-  await fetch(`/api/cases/${caseId}/decision`, {method:"POST", headers:{"Content-Type":"application/json"},
+  $("ok").disabled = $("no").disabled = true;
+  await fetch(`/api/cases/${caseId}/decision`, {method: "POST", headers: {"Content-Type": "application/json"},
                                                body: JSON.stringify({decision: d, by: "dashboard"})});
 }
 
-// A complaint phoned in to PolyAI opens a case server-side; follow the newest case so the screen picks it up.
+// A complaint phoned in to PolyAI or sent from Slack opens a case server-side; follow the newest one.
 async function followLatest() {
   try {
     const {id} = await (await fetch("/api/cases/latest")).json();

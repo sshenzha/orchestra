@@ -8,12 +8,17 @@ On stage:
 
 If any step fails, that party is simulated and the timeline says so. See [Fallbacks](#fallbacks).
 
-## 1. Ask PolyAI (Sammy) first
+## 1. What you can do yourself, and what needs PolyAI (Sammy)
 
-These need PolyAI and can take time, so ask before doing anything else:
+PolyAI environments: Sandbox has no phone connections (test it with the in-app call), so both agents need numbers in **Pre-release** (or Live).
 
-- **Outbound calling** for Agent B, in the environment you will use (`sandbox` is fine), with a number assigned. Ask whether it can call UK mobiles (+44) and run 4 calls at once.
-- **A number for Agent A** for inbound calls. Do not ask for a UK number, because approval takes days. Any number the teammate can dial works.
+Yourself, in Agent Studio:
+
+- **A number for Agent A** (the customer line): Integrations > Telephony > Add number > Buy Twilio number. Pick **United States**, environment **Pre-release**, then Buy number. Every country except the US and Canada needs regulatory approval first (1 to 7 business days), so do not pick the UK.
+
+Ask PolyAI, as early as possible:
+
+- **Outbound calling** for Agent B in Pre-release, with a number assigned. The docs say it "requires configuration by PolyAI" and there is no setting for it. Ask whether it can call UK mobiles (+44) and run 4 calls at once.
 - **Allow our host for functions.** By default, Agent Studio functions can only reach a few services (Slack, Resend, Airtable, Notion, Stripe). Ask them to allow your tunnel host, for example `your-name.ngrok-free.app`.
 - **Agents API key.** Check that `POLY_API_KEY` works with the Agents API (`X-API-KEY`). If they issue a separate key, put it in `POLY_AGENTS_API_KEY`.
 - Nice to have: the exact header names under which outbound `metadata` appears in `conv.sip_headers`. The functions below also find the call by `conv.caller_number`, so this is not blocking.
@@ -21,7 +26,7 @@ These need PolyAI and can take time, so ask before doing anything else:
 ## 2. Make the server reachable
 
 ```bash
-uvicorn recourse.app:app --port 8000
+uv run uvicorn recourse.app:app --port 8000
 ngrok http 8000      # copy the https URL; a static ngrok domain survives restarts
 ```
 
@@ -152,21 +157,21 @@ To hang up from `end_call` itself, return the `hangup` value described on PolyAI
 
 ```bash
 POLY_AGENT_ID=...                 # Agent B
-POLY_ENVIRONMENT=sandbox          # sandbox | pre-release | live, where Agent B's outbound calling is enabled
+POLY_ENVIRONMENT=pre-release      # pre-release | live, where Agent B's outbound calling is enabled
 # POLY_AGENTS_API_KEY=...         # only if PolyAI gives a key separate from POLY_API_KEY
-RECOURSE_PHONES=supplier:halvard=+44...,carrier:2=+44...,customer:c9=+44...,customer:c287=+44...
+RECOURSE_PHONES=supplier=+44...,carrier=+44...,customer=+44...
 RECOURSE_WEBHOOK_KEY=...
 PHONE_CALL_TIMEOUT_S=180          # longest wait for one call before moving on
 ```
 
-Only parties listed in `RECOURSE_PHONES` get a real call. The others stay simulated, so the demo works with any number of judges. Phone numbers stay in `.env`, which git ignores. The dashboard shows only the last 3 digits.
+Only parties listed in `RECOURSE_PHONES` get a real call. A role key (`supplier`, `carrier`, `customer`) rings the first party of that role in whatever case runs, so the judges can play "the supplier" or "the haulier" for any complaint; a sid key (`supplier:halvard`) rings only that party. The others stay simulated, so the demo works with any number of judges. Phone numbers stay in `.env`, which git ignores. The dashboard shows only the last 3 digits.
 
 ## 7. Rehearse without PolyAI
 
 ```bash
-RECOURSE_PHONE_DRY_RUN=1 RECOURSE_PHONES="supplier:halvard=+447700900001,carrier:2=+447700900002" \
-  uvicorn recourse.app:app --port 8000
-python scripts/fake_polyai.py     # phones in the complaint, then answers each call from parties.yaml
+RECOURSE_PHONE_DRY_RUN=1 RECOURSE_PHONES="supplier=+447700900001,carrier=+447700900002" \
+  uv run uvicorn recourse.app:app --port 8000
+uv run scripts/fake_polyai.py     # phones in the complaint, then answers each call with the engine's scripted answers
 ```
 
 Open http://localhost:8000 first: it switches to the case when the fake complaint arrives.

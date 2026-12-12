@@ -1,0 +1,291 @@
+{
+ "complaint": {
+  "sid": "complaint:170",
+  "code": "CP-2770",
+  "text": "Delivery two weeks late, contract on-time clause invoked",
+  "received_on": "2026-10-06",
+  "status": "open",
+  "customer_sid": "customer:c101",
+  "customer": "Oakhurst Personal Care",
+  "country": "IT",
+  "customer_size": "large",
+  "shipment_sid": "ship:10574",
+  "shipment": "DL-810574",
+  "shipped_on": "2026-09-27",
+  "late": true,
+  "quantity": 10.6,
+  "carrier_sid": "carrier:3",
+  "carrier": "Kestrel Haulage",
+  "carrier_mode": "road tanker",
+  "account_manager": "Marco Garcia",
+  "invoice": "INV-910574",
+  "invoice_eur": 17786.25,
+  "order_code": "SO-108385",
+  "order_penalty_eur": null,
+  "ordered_qty": 10.6,
+  "unit_price": 1586.472929423226,
+  "requested_on": "2026-09-20",
+  "plant_sid": "plant:TM",
+  "plant": "Norvane Teesmouth derivatives plant",
+  "site": "Oakhurst Personal Care site 1",
+  "site_country": "IT",
+  "sds": "SDS-TEA_99-EU-EN",
+  "sds_language": "en",
+  "sds_jurisdiction": "EU",
+  "coa": "COA-810574",
+  "coa_issued_on": "2026-09-27"
+ },
+ "lots": [
+  {
+   "sid": "lot:TEA99-TM-2608-0166",
+   "code": "TEA99-TM-2608-0166",
+   "produced_on": "2026-08-04",
+   "concession": null,
+   "grade": "TEA 99"
+  }
+ ],
+ "path": [
+  {
+   "lot": "TEA99-TM-2608-0166",
+   "lot_sid": "lot:TEA99-TM-2608-0166",
+   "mid_lot": "EO-TM-20260803",
+   "mid_sid": "lot:TM-EO-2026-08-03",
+   "mid_selectivity": 86.8,
+   "raw_lot": "RM-00396",
+   "raw_sid": "rawlot:396",
+   "substance": "Ethylene",
+   "tonnes": 1647.57,
+   "received_on": "2026-07-31",
+   "parameter": "Acetylene",
+   "value": 0.415,
+   "unit": "ppm",
+   "result": "pass",
+   "site_sid": "ssite:halvard:0",
+   "site": "Halvard Rafnes cracker",
+   "site_kind": "steam cracker",
+   "incident": "Acetylene converter upset, May 2026",
+   "supplier_sid": "supplier:halvard",
+   "supplier": "Halvard Olefins",
+   "supplier_country": "NO"
+  },
+  {
+   "lot": "TEA99-TM-2608-0166",
+   "lot_sid": "lot:TEA99-TM-2608-0166",
+   "mid_lot": "EO-TM-20260804",
+   "mid_sid": "lot:TM-EO-2026-08-04",
+   "mid_selectivity": 86.32,
+   "raw_lot": "RM-00844",
+   "raw_sid": "rawlot:844",
+   "substance": "Ethylene",
+   "tonnes": 1537.83,
+   "received_on": "2026-07-31",
+   "parameter": "Acetylene",
+   "value": 0.812,
+   "unit": "ppm",
+   "result": "pass",
+   "site_sid": "ssite:teesside_olefins:0",
+   "site": "Wilton cracker",
+   "site_kind": "steam cracker",
+   "incident": null,
+   "supplier_sid": "supplier:teesside_olefins",
+   "supplier": "Cleveland Olefins",
+   "supplier_country": "GB"
+  },
+  {
+   "lot": "TEA99-TM-2608-0166",
+   "lot_sid": "lot:TEA99-TM-2608-0166",
+   "mid_lot": "EO-TM-20260804",
+   "mid_sid": "lot:TM-EO-2026-08-04",
+   "mid_selectivity": 86.32,
+   "raw_lot": "RM-01689",
+   "raw_sid": "rawlot:1689",
+   "substance": "Oxygen",
+   "tonnes": 1766.47,
+   "received_on": "2026-08-01",
+   "parameter": null,
+   "value": null,
+   "unit": null,
+   "result": null,
+   "site_sid": "ssite:aircore_uk:0",
+   "site": "Aircore Billingham ASU",
+   "site_kind": "air separation unit",
+   "incident": null,
+   "supplier_sid": "supplier:aircore_uk",
+   "supplier": "Aircore Gases UK",
+   "supplier_country": "GB"
+  },
+  {
+   "lot": "TEA99-TM-2608-0166",
+   "lot_sid": "lot:TEA99-TM-2608-0166",
+   "mid_lot": "EO-TM-20260803",
+   "mid_sid": "lot:TM-EO-2026-08-03",
+   "mid_selectivity": 86.8,
+   "raw_lot": "RM-01691",
+   "raw_sid": "rawlot:1691",
+   "substance": "Oxygen",
+   "tonnes": 1468.67,
+   "received_on": "2026-08-02",
+   "parameter": null,
+   "value": null,
+   "unit": null,
+   "result": null,
+   "site_sid": "ssite:aircore_uk:0",
+   "site": "Aircore Billingham ASU",
+   "site_kind": "air separation unit",
+   "incident": null,
+   "supplier_sid": "supplier:aircore_uk",
+   "supplier": "Aircore Gases UK",
+   "supplier_country": "GB"
+  },
+  {
+   "lot": "TEA99-TM-2608-0166",
+   "lot_sid": "lot:TEA99-TM-2608-0166",
+   "raw_lot": "RM-01833",
+   "raw_sid": "rawlot:1833",
+   "substance": "Ammonia",
+   "tonnes": 908.98,
+   "received_on": "2026-06-27",
+   "parameter": "Water",
+   "value": 0.114,
+   "unit": "wt %",
+   "result": "pass",
+   "site_sid": "ssite:borealis_n:0",
+   "site": "Nordamm Porsgrunn ammonia plant",
+   "site_kind": "ammonia plant",
+   "incident": null,
+   "supplier_sid": "supplier:borealis_n",
+   "supplier": "Nordamm Fertiliser",
+   "supplier_country": "NO",
+   "mid_lot": null,
+   "mid_sid": null,
+   "mid_selectivity": null
+  }
+ ],
+ "release_fails": [],
+ "deviations": [],
+ "lot_alarms": [],
+ "nonconformances": [],
+ "delay_events": [
+  {
+   "sid": "alarm:TM-2609-k210",
+   "code": "AL-TM-260914-02",
+   "name": "High vibration trip on recycle gas compressor K-210",
+   "cause": "Thrust bearing failure; inspection work order deferred twice",
+   "started_at": "2026-09-14T02:41:00",
+   "ended_at": "2026-09-19T18:00:00",
+   "work_order": "WO-K210-3",
+   "deferred": true,
+   "deferral_reason": "Production priority, no reliability engineer approval",
+   "planned_on": "2026-08-25",
+   "equipment_sid": "equip:TM:K-210",
+   "tag": "K-210",
+   "equipment": "Recycle gas compressor K-210",
+   "orders": 51,
+   "customers": 19,
+   "penalty_eur": 575000.0,
+   "deferrals": 3
+  }
+ ],
+ "same_fault_carriers": [
+  {
+   "sid": "carrier:3",
+   "name": "Kestrel Haulage",
+   "complaints": 2
+  },
+  {
+   "sid": "carrier:4",
+   "name": "Bluewater ISO Logistics",
+   "complaints": 1
+  },
+  {
+   "sid": "carrier:1",
+   "name": "Nordline Bulk",
+   "complaints": 1
+  },
+  {
+   "sid": "carrier:2",
+   "name": "Ferrovia Chem Rail",
+   "complaints": 2
+  }
+ ],
+ "carrier_volumes": [
+  {
+   "sid": "carrier:3",
+   "name": "Kestrel Haulage",
+   "shipments": 2444
+  },
+  {
+   "sid": "carrier:4",
+   "name": "Bluewater ISO Logistics",
+   "shipments": 1547
+  },
+  {
+   "sid": "carrier:5",
+   "name": "Albion Drum Freight",
+   "shipments": 1509
+  },
+  {
+   "sid": "carrier:1",
+   "name": "Nordline Bulk",
+   "shipments": 2541
+  },
+  {
+   "sid": "carrier:0",
+   "name": "Rijnvaart Tankers",
+   "shipments": 1003
+  },
+  {
+   "sid": "carrier:6",
+   "name": "Seaward Chemical Shipping",
+   "shipments": 1008
+  },
+  {
+   "sid": "carrier:2",
+   "name": "Ferrovia Chem Rail",
+   "shipments": 1548
+  }
+ ],
+ "invoice_baseline": {
+  "invoices": 11600,
+  "median_gap": 0.0353,
+  "p90_gap": 0.083
+ },
+ "employees": {
+  "credit_controller": {
+   "sid": "emp:credit_controller:0:109820138",
+   "name": "Will Taylor"
+  },
+  "mgr_quality": {
+   "sid": "emp:mgr_quality:0:876163408",
+   "name": "Olu Patel"
+  },
+  "reg_affairs": {
+   "sid": "emp:reg_affairs:0:115328783",
+   "name": "Hugo Xu"
+  },
+  "logistics_coord": {
+   "sid": "emp:logistics_coord:0:203160492",
+   "name": "George Murphy"
+  },
+  "maint_planner": {
+   "sid": "emp:maint_planner:0:418937225",
+   "name": "Ulla Mensah"
+  },
+  "qp_release": {
+   "sid": "emp:qp_release:0:1384984",
+   "name": "Lena Quintero"
+  },
+  "process_eng": {
+   "sid": "emp:process_eng:0:13085368",
+   "name": "Sofia Wright"
+  },
+  "lab_analyst": {
+   "sid": "emp:lab_analyst:0:124977996",
+   "name": "Ines Ivanova"
+  }
+ },
+ "supplier": {},
+ "radius": {},
+ "siblings": [],
+ "source": "turingdb"
+}

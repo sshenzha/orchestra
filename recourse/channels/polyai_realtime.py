@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
 
 ToolHandler = Callable[[str, dict], Awaitable[str]]
 
@@ -32,11 +32,16 @@ class PolySession:
         self.timeout_s = timeout_s
         self.ws = None
 
-    async def __aenter__(self) -> "PolySession":
+    async def __aenter__(self) -> PolySession:
+        import ssl
+
+        import certifi
         import websockets
 
+        # Some Python installs (python.org, pyenv) ship without a CA bundle; certifi's works everywhere.
+        tls = ssl.create_default_context(cafile=certifi.where()) if self.url.startswith("wss://") else None
         self.ws = await websockets.connect(self.url, additional_headers={"X-API-KEY": self.api_key},
-                                           open_timeout=10, max_size=None)
+                                           open_timeout=10, max_size=None, ssl=tls)
         first = await self._recv()
         if first.get("type") != "session.created":
             raise PolyError(f"expected session.created, got {first.get('type')}: {first}")

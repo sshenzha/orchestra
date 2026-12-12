@@ -78,7 +78,7 @@ class PartyChannel(Protocol):
     async def contact(self, party: Party, goal: CallGoal, emit: Emit) -> PartyResponse: ...
 ```
 
-Channels in `recourse/channels/`: `SimulatedChannel` (PolyAI as our agent in text mode; the party is Claude playing the persona, or the scripted answers in `parties.yaml` with no Anthropic key), `PolyVoiceChannel` (live, laptop mic and speaker, use a headset), `PolyPhoneChannel` (outbound API). Pick per party in `parties.yaml`, or set `RECOURSE_VOICE_PARTY=supplier:halvard` to make that party the live call. Any channel that fails falls back to `SimulatedChannel`, and the timeline shows the switch. Run `python scripts/check_polyai.py` to test the key.
+Channels in `recourse/channels/`: `SimulatedChannel` (PolyAI as our agent in text mode; the party is Claude playing the persona, or the scripted answers in `parties.yaml` with no Anthropic key), `PolyVoiceChannel` (live, laptop mic and speaker, use a headset), `PolyPhoneChannel` (outbound API). Pick per party in `parties.yaml`, or set `RECOURSE_VOICE_PARTY=supplier:halvard` (or a role such as `supplier`, for any case) to make that party the live call. `RECOURSE_PHONES` takes sids or roles the same way. Any channel that fails falls back to `SimulatedChannel`, and the timeline shows the switch. Run `uv run scripts/check_polyai.py` to test the key.
 
 Every real call must open with: this is an AI agent calling on behalf of Norvane Chemicals, and the call is recorded.
 
@@ -136,9 +136,9 @@ ORDER BY lots DESC, customer LIMIT 25;
 
 Carriers on those shipments: `(sh:Shipment)-[:BY_CARRIER]->(:Carrier)`. Invoice value: `(:Invoice)-[:BILLS]->(sh)`. Supplier: `(r)-[:DELIVERED_UNDER]->(:PurchaseOrder)-[:FROM_SUPPLIER]->(:Supplier)`. Lab evidence: `(r)-[:HAS_RESULT]->(:LabResult {kind: "incoming"})`.
 
-Build a small query library (one Python function per question) rather than letting the model write free Cypher during the demo. The model may still call a read-only `run_cypher` tool for follow-ups. The library is in `recourse/graph.py`; `investigate(code)` runs it all and returns one dict. If TuringDB is down, `FixtureGraph` serves the same dict from `data/fixtures/<code>.json` (refresh with `python scripts/snapshot_fixture.py CP-2602`).
+Build a small query library (one Python function per question) rather than letting the model write free Cypher during the demo. The library is in `recourse/graph.py`; `investigate(code)` runs it all for any complaint and returns one dict (cached for 10 minutes; graph-wide baselines are cached too). If TuringDB is down, `FixtureGraph` serves the same dict from `data/fixtures/<code>.json`, with `complaints.json` as the index (refresh with `uv run scripts/snapshot_fixture.py`, which saves one or more of every kind of complaint).
 
-TuringDB 3.1 gotchas found while building: `round(x, 2)` and `LIMIT $param` are not supported, so round and slice in Python. An unknown label or property returns 0 rows, not an error.
+TuringDB 3.1 gotchas found while building: `round(x, 2)` and `LIMIT $param` are not supported, so round and slice in Python. An unknown label or property returns 0 rows, not an error. `sum(DISTINCT x)` drops equal amounts. Every change is stored as a new version on disk (about 75 MB here), and after a few hundred changes lookups by property slow from under 1 ms to 30 ms: run sweeps with `RECOURSE_WRITEBACK=0`. To reset the graph, stop TuringDB, delete `.turing/graphs/petrochem_ops` in the datasets repo and run `./start.sh`, which re-imports it in seconds.
 
 ## Writing back to TuringDB
 
@@ -153,17 +153,21 @@ Follow `orchestra-datasets/docs/building-agents.md`:
 ## Setup
 
 ```bash
-pip install -r requirements.txt
+uv sync                                   # Python 3.13 and every dependency, from uv.lock
 git clone https://github.com/turing-db/orchestra-datasets ../orchestra-datasets && (cd ../orchestra-datasets && ./start.sh)
 # graph explorer: http://localhost:8080
-python scripts/check_polyai.py            # PolyAI key works?
-python scripts/run_case.py CP-2602        # one case in the terminal
-uvicorn recourse.app:app --port 8000      # dashboard at http://localhost:8000
+uv run scripts/check_polyai.py            # PolyAI key works?
+uv run scripts/run_case.py --list         # every complaint, grouped by kind
+uv run scripts/run_case.py CP-2602        # one case in the terminal
+uv run uvicorn recourse.app:app --port 8000   # dashboard at http://localhost:8000
+uv run pytest                             # offline tests on the fixtures
 ```
+
+`start.sh` needs the `turingdb` CLI on PATH; put `.venv/bin` first after `uv sync`.
 
 Needs macOS 15+ on Apple silicon or Linux; otherwise `docker compose up -d`. Keep the datasets repo outside this repo or gitignore it.
 
-Environment variables (never commit them; see `.env.example`): `POLY_API_KEY`, `POLY_REALTIME_URL`, `RECOURSE_VOICE_PARTY`, `POLYAI_OUTBOUND_TOKEN`, `POLYAI_OUTBOUND_HOST`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` (a proxy such as LiteLLM), `POLY_AGENT_ID`, `POLY_ENVIRONMENT`, `POLY_AGENTS_API_KEY`, `RECOURSE_PHONES`, `RECOURSE_WEBHOOK_KEY`, `PHONE_CALL_TIMEOUT_S`, `RECOURSE_PHONE_DRY_RUN` (real phone calls, see `polyai/README.md`), `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_CHANNEL_ID`, `TURINGDB_HOST`, `TURINGDB_PORT`. `.env` is gitignored.
+Environment variables (never commit them; see `.env.example`): `POLY_API_KEY`, `POLY_REALTIME_URL`, `RECOURSE_VOICE_PARTY`, `POLYAI_OUTBOUND_TOKEN`, `POLYAI_OUTBOUND_HOST`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` (a proxy such as LiteLLM), `POLY_AGENT_ID`, `POLY_ENVIRONMENT`, `POLY_AGENTS_API_KEY`, `RECOURSE_PHONES`, `RECOURSE_DEFAULT_COMPLAINT`, `RECOURSE_WRITEBACK`, `RECOURSE_WEBHOOK_KEY`, `PHONE_CALL_TIMEOUT_S`, `RECOURSE_PHONE_DRY_RUN` (real phone calls, see `polyai/README.md`), `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_CHANNEL_ID`, `TURINGDB_HOST`, `TURINGDB_PORT`. `.env` is gitignored.
 
 ## Repo layout (built)
 
@@ -172,9 +176,10 @@ recourse/
   app.py            FastAPI: start case, SSE stream, decision endpoint, serves dashboard, /api/polyai/* webhooks
   calls.py          phone calls in flight; PolyAI's hosted agent fetches its brief and posts answers here
   case_runner.py    orchestration: trace, narrow, fan out, score, approve, claim, write back
-  graph.py          TuringDB query library and fixture fallback
-  narrowing.py      failed-vs-good comparison; who to call, who is cleared, and why
-  goals.py          questions per party role (fixed ids so answers can be scored)
+  graph.py          TuringDB query library for any complaint, caches, fixture fallback, Norvane's teams
+  narrowing.py      kind of complaint; failed-vs-good comparison; who to call, who is cleared, and why
+  goals.py          questions by role and kind of complaint (fixed ids so answers can be scored)
+  parties.py        contract terms, personas (parties.yaml or built from graph facts), phone and voice routing
   channels/         base.py, simulated.py, polyai_realtime.py, polyai_voice.py, polyai_phone.py
   scoring.py        fault shares, confidence, evidence ids
   claims.py         claim and customer notices
@@ -182,16 +187,17 @@ recourse/
   slack_bot.py      /recourse trigger and approval buttons
   llm.py, models.py, events.py, config.py
   static/index.html dashboard
-data/parties.yaml   demo contacts, personas, contract terms
-data/fixtures/      saved graph results for the offline fallback
+data/parties.yaml   contract terms by role, hand-written personas for the CP-2602 parties
+data/fixtures/      saved investigations and complaints.json, for the offline fallback
 polyai/README.md    Agent Studio setup for the live demo: inbound customer line, outbound caller to judges
 scripts/            run_case.py, check_polyai.py, snapshot_fixture.py, fake_polyai.py
+tests/              offline tests on the fixtures (uv run pytest)
 docs/               demo-roles.md has the judges' role cards
 ```
 
 ## Status
 
-Works and tested against the live graph: trace, narrowing, parallel conversations (scripted), scoring, claim, write-back and review, dashboard over SSE, fixture fallback. Not yet tested live: the PolyAI conversations (the key could not be reached from the build sandbox), the laptop voice call, Slack, and Claude-played parties (needs `ANTHROPIC_API_KEY`).
+Works and tested against the live graph: trace, narrowing, parallel conversations (scripted), scoring, claim, write-back and review, dashboard over SSE, fixture fallback. The engine runs on every one of the 175 complaints (late, damaged, seal, short, certificate, SDS, invoice, quality), not only CP-2602; the dashboard has a picker. Dry-run phone flow rehearsed with `scripts/fake_polyai.py`. Not yet tested live: the PolyAI conversations (the key could not be reached from the build sandbox), the laptop voice call, Slack, and Claude-played parties (needs `ANTHROPIC_API_KEY`).
 
 ## Timeline (today)
 
