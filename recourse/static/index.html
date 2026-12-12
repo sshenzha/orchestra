@@ -946,6 +946,75 @@
   .rec-note { margin: 0; padding: 8px 36px 0; font-size: 11.5px; color: rgba(255,255,255,.7); position: relative; }
   #v-cases .wrap::before { height: 262px; }
   .ibox.sv { background: #F1FAF4; border-color: #CDEBD6; } .ibox.sv > b { color: #166534; }
+
+  /* ===== Calm pass: no moving background, no hero panels, one header for every case view ===== */
+  html, html:has(#v-case:not([hidden])) { background: #F4F4F2; }
+  body::before, body::after, html::after { display: none !important; content: none !important; }
+  .page .wrap::before, .page .wrap::after, #v-cases .ph::after { display: none !important; }
+  .page .wrap { padding-top: 36px; }
+  .page .ph, #v-cases .ph { color: var(--text); font: 700 30px/1.1 var(--display); letter-spacing: -.035em; padding-top: 0; }
+  .page .lede { color: #6B6B76; }
+  #cases-lede { display: block; }
+  .rec { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 18px 0 0; color: var(--text); }
+  .rec .m2, .rec .m2:first-child { padding: 14px 16px; border: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 14px; background: #fff; }
+  .rec .m2 b, .rec .hero b { font: 700 24px/1 var(--display); letter-spacing: -.03em; color: var(--text); }
+  .rec .hero { background: #0F172A; border-color: #0F172A; } .rec .hero b { color: #fff; } .rec .hero span { color: rgba(255,255,255,.75); }
+  .rec .m2 span { color: #6B6B76; font-size: 12.5px; line-height: 1.35; }
+  .rec .m2.good b { color: #15803D; }
+  .rec-note { padding: 8px 2px 0; color: #8A8A94; }
+  #cases, #tasks-open { margin-top: 22px; }
+  @media (max-width: 1100px) { .rec { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* Tasks header on plain background */
+  #v-tasks .who, #v-tasks .people, #v-tasks [role="tablist"] { background: #EAEAE7; }
+  #v-tasks .who button, #v-tasks .people button, #v-tasks [role="tablist"] button { color: #52525B; }
+  #v-tasks .who button[aria-pressed="true"], #v-tasks .people button[aria-pressed="true"], #v-tasks [role="tablist"] [aria-selected="true"] { background: #fff; color: var(--text); }
+
+  /* Flow and Graph share the Overview header; old title, figures and status card are hidden */
+  #v-case:not(.mode-overview) { padding-top: 104px; }
+  #v-case:not(.mode-overview) #board { display: block; position: absolute; top: 0; left: 0; right: 0; bottom: auto; height: 104px; overflow: visible; background: #F4F4F2; z-index: 8; }
+  #v-case:not(.mode-overview) #board .cols { display: none; }
+  #v-case:not(.mode-overview) .canvas .head, #v-case:not(.mode-overview) .rail > .block:first-child { display: none; }
+  #v-case:not(.mode-overview) .rail { padding-top: 0; }
+  #v-case .viewtog { position: absolute; top: 14px; right: 22px; z-index: 9; }
+  #v-case .canvas .viewtog { display: none; }
+  #flow { top: 0 !important; background: transparent; }
+  .viewtog button:focus { outline: none; }
+  #v-tasks .seg { background: #EAEAE7; box-shadow: none; } #v-tasks .seg button { color: #52525B; background: transparent; box-shadow: none; }
+  #v-tasks .seg button[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  #v-tasks .sh { color: #52525B; margin-top: 34px; }
+
+  /* plain list pages: everything on one left edge, dark text */
+  .page .ph, #v-cases .ph { color: var(--text) !important; -webkit-text-fill-color: var(--text) !important; text-shadow: none; padding-left: 0; }
+  .page .lede { color: #6B6B76 !important; padding-left: 0; } .page .lede b { color: var(--text); }
+  .page .ph-row { padding-right: 0; align-items: center; }
+  .page .ph-row .seg { background: #EAEAE7; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .page .ph-row .seg button { color: #52525B; } .page .ph-row .seg button[aria-pressed="true"] { background: #fff; color: var(--text); }
+  #cases, #tasks-open { margin: 22px 0 0 !important; }
+  #tasks-follow { margin: 0; } #v-tasks .sh { padding-left: 0; }
+  .page .empty { background: #fff; border: 1px solid var(--line); box-shadow: none; }
+  .rec .m2.hero { background: #fff; border-color: var(--line); } .rec .m2.hero b { color: var(--accent); } .rec .m2.hero span { color: #6B6B76; }
+
+  /* ===== Hero back (static, no movement); stats in white cards inside it ===== */
+  .page .wrap { position: relative; padding-top: 32px; }
+  .page .wrap::before { display: block !important; content: "" !important; animation: none !important; top: 16px; border-radius: 26px; }
+  #v-cases .wrap::before { height: 300px; }
+  #v-tasks .wrap::before { height: 170px; }
+  .page .ph, #v-cases .ph { color: #fff !important; -webkit-text-fill-color: #fff !important; padding: 16px 0 0 32px; font: 700 34px/1.1 var(--display); }
+  .page .lede { color: rgba(255, 255, 255, .85) !important; padding-left: 32px; }
+  .page .ph-row { padding-right: 28px; }
+  .page .ph-row .seg { background: rgba(255, 255, 255, .2); }
+  .page .ph-row .seg button { color: rgba(255, 255, 255, .9); }
+  .page .ph-row .seg button[aria-pressed="true"] { background: #fff; color: var(--text); }
+  .rec { padding: 22px 32px 0; gap: 10px; }
+  .rec .m2, .rec .m2:first-child, .rec .m2.hero { background: #fff; border: 0; border-radius: 14px; box-shadow: 0 6px 20px -10px rgba(0, 0, 0, .35); }
+  .rec .m2 b { color: var(--text); } .rec .m2.hero b { color: var(--accent); } .rec .m2.good b { color: #15803D; }
+  .rec .m2 span, .rec .m2.hero span { color: #6B6B76; }
+  .rec-note { padding: 10px 32px 0; color: rgba(255, 255, 255, .75); }
+  #cases { margin-top: 46px !important; }
+  #tasks-open { margin-top: 64px !important; }
+  #cases-lede { display: none !important; }
+  .rec { align-items: stretch; } .rec .m2 { display: flex; flex-direction: column; justify-content: flex-start; }
+  #cases { margin-top: 40px !important; }
 </style>
 </head>
 <body>
@@ -975,7 +1044,7 @@
 <section class="page" id="v-cases" hidden>
   <div class="wrap">
     <h1 class="ph">Cases</h1>
-    <p class="lede" id="cases-lede">Every complaint the agent has worked on, newest first.</p>
+    <p class="lede" id="cases-lede">Every complaint traced to the party that caused it, and the money claimed back from them.</p>
     <div id="cases"></div>
   </div>
 </section>
@@ -1974,7 +2043,7 @@ setInterval(refresh, 2000);
   tog.innerHTML = '<button type="button" data-m="overview">Overview</button><button type="button" data-m="flow">Flow</button><button type="button" data-m="graph">Graph</button>';
   const box = document.createElement("div"); box.id = "flow"; box.setAttribute("aria-live", "polite");
   const board = document.createElement("div"); board.id = "board"; canvas.append(box); V.append(board, tog);
-  const setMode = m => { mode = m; V.classList.toggle("mode-flow", m === "flow"); V.classList.toggle("mode-graph", m === "graph"); V.classList.toggle("mode-overview", m === "overview"); if (m === "overview") sched();
+  const setMode = m => { mode = m; V.classList.toggle("mode-flow", m === "flow"); V.classList.toggle("mode-graph", m === "graph"); V.classList.toggle("mode-overview", m === "overview"); sched();
     tog.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); try { localStorage.setItem("recourse.view2", m); } catch (e) {} place(); };
   tog.addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b) setMode(b.dataset.m); });
   const place = () => { box.style.top = ((head ? head.offsetTop + head.offsetHeight : 0) + 18) + "px"; };
@@ -2008,7 +2077,7 @@ setInterval(refresh, 2000);
           <div class="tx">${t.map(e => `<p class="${e.speaker === "agent" ? "agent" : ""}">${esc(e.text)}</p>`).join("")}</div></details>`; }).join("")});
     S.push({t: "Scored who is at fault", has: !!sc, one: sc ? (() => { const top = [...sc.scores].filter(x => x.party_sid !== "unknown").sort((a, b) => b.share - a.share)[0]; return top ? `${top.party_name}: ${Math.round(top.share * 100)}% at fault, confidence ${top.confidence.toFixed(2)}` : "Scored"; })() : "Each party gets a share of fault and a confidence, with evidence",
       body: () => sc ? sc.scores.map(x => `<div class="score"><div class="row"><b>${esc(x.party_name)}</b><span>${Math.round(x.share * 100)}%</span><em>conf. ${Number(x.confidence).toFixed(2)}</em></div><div class="bar"><i style="width:${Math.round(x.share * 100)}%"></i></div>${x.rationale ? `<p>${esc(x.rationale)}</p>` : ""}</div>`).join("") + (dec ? `<h4>Decision</h4><p>${esc(dec.finding)}</p>` : "") : ""});
-    S.push({t: "Asked a person to approve", has: !!ar, wait: !!ar && !ad, one: ar ? (ad ? `${ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided (" + ad.decision + ")"} by ${ad.by}` : `Waiting for ${ar.approver}. Approve or reject on the right, on the Tasks board or in Slack`) : "Nothing leaves without a person's approval",
+    S.push({t: "Asked a person to approve", has: !!ar, wait: !!ar && !ad, one: ar ? (ad ? `${ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided in time"}${ad.decision === "timeout" ? "" : " by " + (/dashboard/i.test(ad.by) ? ar.approver + " · on the dashboard" : ad.by)}` : `Waiting for ${ar.approver}. Approve or reject on the right, on the Tasks board or in Slack`) : "Nothing leaves without a person's approval",
       body: () => ar ? `<ul class="li">${ar.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""});
     S.push({t: "Drafted the claim and recorded everything", has: !!(cl || done), one: done ? done.message : cl ? `${eur(cl.claim.amount_eur)} against ${cl.claim.counterparty}, reply by ${cl.claim.deadline}` : "Claim, customer notices, follow-ups and the audit trail",
       body: () => `${cl ? `<div class="kv"><div><b>${esc(eur(cl.claim.amount_eur))}</b><span>against ${esc(cl.claim.counterparty)}</span></div><div><b>${esc(cl.claim.deadline)}</b><span>reply by</span></div>${no ? `<div><b>${no.notices.length}</b><span>customer notices drafted</span></div>` : ""}${fu ? `<div><b>${fu.tasks.length}</b><span>follow-up tasks</span></div>` : ""}</div><h4>Basis</h4><p>${esc(cl.claim.basis)}</p>` : ""}
@@ -2031,7 +2100,7 @@ setInterval(refresh, 2000);
   }
 
   function renderBoard() {
-    if (!cid || mode !== "overview") return;
+    if (!cid) return;
     const k = n => ev.filter(e => e.kind === n), one = n => ev.find(e => e.kind === n);
     const started = one("case_started"), cls = one("classified"), hops = k("trace_hop"), rad = one("radius"), sus = one("suspects");
     const cs = k("call_started"), ce = k("call_ended"), turns = k("turn"), ans = k("answer"), sc = one("scores"), dec = one("decision_made");
@@ -2132,7 +2201,8 @@ setInterval(refresh, 2000);
 /* Recovery summary on the Cases page + clearer claim column and status colours (reads /api/cases; display only). */
 (() => {
   const wrap = document.querySelector("#v-cases .wrap"), lede = document.getElementById("cases-lede"); if (!wrap || !lede) return;
-  const box = document.createElement("div"); box.className = "rec"; lede.after(box);
+  const l2 = document.createElement("p"); l2.className = "lede lede2"; l2.textContent = "Every complaint traced to the party that caused it, and the money claimed back from them."; lede.after(l2);
+  const box = document.createElement("div"); box.className = "rec"; l2.after(box);
   const note = document.createElement("p"); note.className = "rec-note"; box.after(note);
   const eur = n => n >= 1e6 ? "€" + (n / 1e6).toFixed(1) + "m" : "€" + Math.round(n).toLocaleString("en-GB");
   async function load() {
@@ -2147,7 +2217,7 @@ setInterval(refresh, 2000);
                    .map(c => (new Date(c.decision.at) - new Date(c.started_at)) / 60000).filter(m => m > 0);
     const avg = mins.length ? mins.reduce((x, y) => x + y, 0) / mins.length : null;
     box.innerHTML = `<div class="m2 hero"><b>${eur(sum(filed))}</b><span>Recovered · claimed back from the party at fault</span></div>
-      <div class="m2"><b>${eur(hours * RATE)}</b><span>Staff cost saved · ${hours.toLocaleString("en-GB")} hours of chasing</span></div>
+      <div class="m2 good"><b>${eur(hours * RATE)}</b><span>Staff cost saved · ${hours.toLocaleString("en-GB")} hours of chasing</span></div>
       <div class="m2"><b>${ruled.toLocaleString("en-GB")}</b><span>Parties ruled out from the records, no call</span></div>
       <div class="m2"><b>${avg == null ? "–" : avg < 1 ? "<1 min" : Math.round(avg) + " min"}</b><span>Complaint to decision · usually weeks by hand</span></div>
       <div class="m2"><b>${eur(sum(waiting))}</b><span>Waiting for your approval</span></div>
