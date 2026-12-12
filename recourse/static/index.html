@@ -791,6 +791,53 @@
   .oc-appr .msg { margin-top: 8px; font-size: 12.5px; color: #6B6B76; }
   .oc-next { margin-top: 14px; font-size: 13px; color: #52525B; } .oc-next a { color: var(--accent); font-weight: 600; text-decoration: none; }
   @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } .bh { grid-template-columns: 1fr; padding-right: 0; padding-top: 44px; } }
+
+  /* ===== Density pass ===== */
+  /* list pages: compact banner, list above the fold */
+  .page .wrap { padding-top: 40px; padding-bottom: 64px; }
+  .page .wrap::before { top: 16px; height: 176px; border-radius: 26px; }
+  .page .wrap::after { top: 32px; font-size: 10px; }
+  .page .ph { font-size: 52px; line-height: 1; letter-spacing: -.05em; padding-top: 24px; }
+  .page .lede { margin-top: 6px; font-size: 15px; }
+  .page .ph-row { align-items: flex-end; }
+  #cases, #tasks-open { margin-top: 34px; }
+  #cases .rows a.r > :first-child::before { content: none; }
+  .rows .r { padding: 12px 22px; align-items: center; }
+  .rows .r.h { padding: 10px 22px; }
+  .rows .k { display: inline; margin: 0 8px 0 0; font-size: 12px; }
+  .rows .t { display: inline; font-size: 14.5px; }
+  .rows .m { font-size: 13.5px; }
+  .st { padding: 4px 10px 4px 8px; font-size: 12px; }
+  .task { padding: 20px 22px 18px; }
+  .task h3 { font-size: 22px; }
+  /* tasks badge: a number or nothing */
+  nav.views .count:empty { display: none; }
+
+  /* case overview: fits the screen, equal columns that scroll on their own */
+  #board { display: flex; flex-direction: column; overflow: hidden; padding: 16px 22px 16px; }
+  .bh { flex: none; display: flex; align-items: flex-end; gap: 16px; padding-right: 250px; }
+  .bh > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .bh h2 { font-size: clamp(20px, 1.7vw, 26px); }
+  .bh .kpis { flex: none; display: flex; gap: 8px; }
+  .kpi { padding: 8px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); min-width: 92px; }
+  .kpi b { display: block; font: 700 18px/1.1 var(--display); letter-spacing: -.03em; }
+  .kpi span { font-size: 11.5px; color: #6B6B76; }
+  .bstat { flex: none; width: 360px; padding: 10px 14px; }
+  .bstat b { font-size: 15px; }
+  .tiles { display: none; }
+  .cols { flex: 1 1 auto; min-height: 0; margin-top: 12px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .col { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+  .col > h3, .col .sec > h3 { padding: 14px 16px 10px; margin: 0; flex: none; }
+  .col .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 16px 16px; }
+  .col .sec + .sec { margin-top: 8px; }
+  .callc { padding: 10px 12px; }
+  .callc .why { display: none; }
+  .callc.live .why, .callc[open] .why { display: block; }
+  .callc details.qa-wrap > summary { list-style: none; cursor: pointer; }
+  .callc details.qa-wrap > summary::-webkit-details-marker { display: none; }
+  .qa li { padding: 6px 9px; font-size: 13px; }
+  .oc-claim b { font-size: 28px; }
+  @media (max-width: 1100px) { #board { overflow: auto; display: block; } .bh { flex-wrap: wrap; padding-right: 0; padding-top: 44px; } .cols { display: grid; } .col .scroll { max-height: 520px; } .bstat { width: 100%; } }
 </style>
 </head>
 <body>
@@ -1896,8 +1943,9 @@ setInterval(refresh, 2000);
     // tiles
     const sel = sus ? sus.suspects : [], nCall = sel.filter(x => x.decision === "contact" || x.decision === "contain").length;
     const cleared = sus && sus.message ? (sus.message.match(/\d+/g) || []).reduce((a, n) => a + +n, 0) + sel.filter(x => x.decision === "cleared").length : sel.filter(x => x.decision === "cleared").length;
-    const tiles = (rad ? rad.stats.map(x => `<div class="tile"><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join("") : "")
-      + (sus ? `<div class="tile hl"><b>${nCall}</b><span>parties called</span></div><div class="tile hl"><b>${cleared}</b><span>ruled out without a call</span></div>` : "");
+    const want = [/suspect/i, /customers/i, /countries/i, /invoiced/i];
+    const kp = rad ? want.map(re => rad.stats.find(x => re.test(x.label))).filter(Boolean) : [];
+    const tiles = kp.map(x => `<div class="kpi"><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join("");
     // col 1
     const hitSid = new Set(sel.filter(x => x.decision === "contact").map(x => x.sid));
     const trace = hops.map((h, i) => `<li class="${i === hops.length - 1 || /raw/i.test(h.label) ? "hit" : ""}"><span class="l">${esc(h.label)}</span><span class="c" title="${esc(h.detail)}">${esc(i ? h.code : h.code)}</span><span class="n">${i === hops.length - 1 && sus ? "call" : ""}</span></li>`).join("");
@@ -1906,10 +1954,11 @@ setInterval(refresh, 2000);
     // col 2
     const calls = cs.map(x => { const end = ce.find(e => e.party === x.party), a = ans.filter(e => e.party === x.party), t = turns.filter(e => e.party === x.party);
       const q = (x.questions || []).length; const role = (sel.find(p => p.sid === x.party) || {}).role || "";
-      return `<div class="callc ${end ? "" : "live"}"><div class="ch"><b>${esc(x.party_name)}</b><small>${esc(role)}${/twilio|phone|polyai/i.test(x.channel || "") ? " · on the phone" : ""}</small><span class="st2">${end ? `${a.length}${q ? "/" + q : ""} answered` : "On the call"}</span></div>
+      const isOpen = !end || openCalls.has(x.party);
+      return `<details class="callc qa-wrap ${end ? "" : "live"}" data-p="${esc(x.party)}"${isOpen ? " open" : ""}><summary><div class="ch"><b>${esc(x.party_name)}</b><small>${esc(role)}${/twilio|phone|polyai/i.test(x.channel || "") ? " · on the phone" : ""}</small><span class="st2">${end ? `${a.length}${q ? "/" + q : ""} answered` : "On the call"}</span></div></summary>
         <div class="why">${esc(x.reason || "")}</div>
         ${a.length ? `<ul class="qa">${a.map(e => `<li><span class="q">${esc(String(e.question_id).replace(/_/g, " "))}</span>${esc(e.answer)}</li>`).join("")}</ul>` : ""}
-        ${t.length ? `<details data-p="${esc(x.party)}"${openCalls.has(x.party) || !end ? " open" : ""}><summary>${openCalls.has(x.party) || !end ? "Hide" : "Show"} transcript · ${t.length} lines</summary><div class="tx2">${t.map(e => `<p class="${e.speaker === "agent" ? "a" : ""}">${esc(e.text)}</p>`).join("")}</div></details>` : ""}</div>`; }).join("");
+        ${t.length ? `<details class="txd"><summary>Transcript · ${t.length} lines</summary><div class="tx2">${t.map(e => `<p class="${e.speaker === "agent" ? "a" : ""}">${esc(e.text)}</p>`).join("")}</div></details>` : ""}</details>`; }).join("");
     // col 3
     let outcome = "";
     if (!sc) outcome = `<p class="empty2">${cs.length ? "The calls are running. The finding, fault shares and claim appear here when they end." : "The finding, fault shares and claim appear here once the calls end."}</p>`;
@@ -1923,18 +1972,20 @@ setInterval(refresh, 2000);
              <div class="acts"><button type="button" class="go" data-act="approve" data-board="1">Approve</button><button type="button" class="ghost" data-act="reject" data-board="1">Reject</button></div><p class="msg" id="b-msg">Nothing is sent until a person approves. You can also decide on the Tasks board or in Slack.</p></div>`) : ""}
         ${fu ? `<p class="oc-next">${fu.tasks.length} follow-up tasks opened · <a href="?view=tasks">Open Tasks →</a></p>` : ""}`;
     }
-    const scroll = board.scrollTop;
+    const keep = [...board.querySelectorAll(".col .scroll")].map(x => x.scrollTop);
     board.innerHTML = `<header class="bh"><div><p class="kick">${esc(first.code || "")}${cls ? " · " + esc(cls.label) : ""}</p><h2>${esc(first.detail || (started && started.message) || "")}</h2></div>
+      <div class="kpis">${tiles}</div>
       <div class="bstat ${st}"><div class="stt"><b>${esc(label)}</b><time>${el}</time></div><ol>${stageHtml}</ol></div></header>
-      <section class="tiles">${tiles}</section>
-      <div class="cols"><section class="col"><div class="sec"><h3>Trace <small>from the records</small></h3><ol class="trace">${trace || '<li class="empty2">Tracing…</li>'}</ol></div>
-        <div class="sec"><h3>Parties <small>likelihood · decision</small></h3>${sel.length ? `<table class="ptab"><thead><tr><th>Party</th><th>Role</th><th>Likely</th><th>Decision</th></tr></thead><tbody>${parties}</tbody></table>${sus.message ? `<p class="pnote">${esc(sus.message)}</p>` : ""}` : '<p class="empty2">Ruling parties out…</p>'}</div></section>
-        <section class="col"><h3>Calls <small>${cs.length ? `${cs.length} calls · ${ans.length} answers` : ""}</small></h3>${calls || '<p class="empty2">No calls yet. The agent calls only the parties the records cannot rule out.</p>'}</section>
-        <section class="col"><h3>Outcome <small>${ad ? "decided" : ar ? "needs approval" : sc ? "scored" : ""}</small></h3>${outcome}</section></div>`;
-    board.scrollTop = scroll;
+      <div class="cols"><section class="col"><h3>Trace &amp; parties <small>${sus ? `${nCall} called · ${cleared} ruled out` : "from the records"}</small></h3><div class="scroll">
+          <ol class="trace">${trace || '<li class="empty2">Tracing…</li>'}</ol>
+          ${sel.length ? `<table class="ptab" style="margin-top:14px"><thead><tr><th>Party</th><th>Role</th><th>Likely</th><th>Decision</th></tr></thead><tbody>${parties}</tbody></table>${sus.message ? `<p class="pnote">${esc(sus.message)}</p>` : ""}` : '<p class="empty2">Ruling parties out…</p>'}</div></section>
+        <section class="col"><h3>Calls <small>${cs.length ? `${cs.length} calls · ${ans.length} answers` : ""}</small></h3><div class="scroll">${calls || '<p class="empty2">No calls yet. The agent calls only the parties the records cannot rule out.</p>'}</div></section>
+        <section class="col"><h3>Outcome <small>${ad ? "decided" : ar ? "needs approval" : sc ? "scored" : ""}</small></h3><div class="scroll">${outcome}</div></section></div>`;
+    board.querySelectorAll(".col .scroll").forEach((x, i) => { x.scrollTop = keep[i] || 0; });
   }
-  board.addEventListener("toggle", e => { const d = e.target.closest && e.target.closest("details[data-p]"); if (!d) return; d.open ? openCalls.add(d.dataset.p) : openCalls.delete(d.dataset.p);
-    const sm = d.querySelector("summary"); if (sm) sm.textContent = sm.textContent.replace(/^(Hide|Show)/, d.open ? "Hide" : "Show"); }, true);
+  /* remember only the calls a person opened or closed, not the ones opened automatically while live */
+  board.addEventListener("click", e => { const sm = e.target.closest("details[data-p] > summary"); if (!sm) return;
+    const d = sm.parentElement; setTimeout(() => { d.open ? openCalls.add(d.dataset.p) : openCalls.delete(d.dataset.p); }, 0); });
   board.addEventListener("click", async e => {
     const b = e.target.closest("button[data-board]"); if (!b || busy) return; busy = true;
     const msg = board.querySelector("#b-msg"); if (msg) msg.textContent = "Sending your decision…";
