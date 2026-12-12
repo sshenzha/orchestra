@@ -182,6 +182,7 @@ recourse/
   parties.py        contract terms, personas (parties.yaml or built from graph facts), phone and voice routing
   channels/         base.py, simulated.py, polyai_realtime.py, polyai_voice.py, polyai_phone.py, twilio.py (real calls via the bridge)
   scoring.py        fault shares, confidence, evidence ids
+  followups.py      after the calls: the decision from what the providers said, follow-up tasks for named teams
   claims.py         claim and customer notices
   writeback.py      Agent, AgentAction, WorkItem writes
   slack_bot.py      /recourse trigger and approval buttons

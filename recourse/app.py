@@ -119,7 +119,9 @@ async def status():
     return {"graph": "live" if getattr(state["graph"], "live", False) else "fixture", "claude": s.has_claude,
             "polyai": s.has_poly, "slack": s.has_slack, "voice_party": s.voice_party,
             "phone": s.has_phone, "phone_parties": sorted(s.phones), "phone_dry_run": s.phone_dry_run,
-            "default_complaint": s.default_complaint}
+            "default_complaint": s.default_complaint, "twilio": s.has_twilio,
+            # The one complaint whose supplier and haulier the Twilio bridge can call (docs/live-calls.md).
+            "live_call_complaint": "CP-2602"}
 
 
 @app.get("/api/complaints")
@@ -190,7 +192,8 @@ def case_facts(case, approval_timeout_s: float) -> dict:
     f = {"id": case.id, "code": case.complaint_code, "trigger": case.trigger, "status": case.status,
          "started_at": None, "title": "", "category": "", "stage": "trace", "lead": None, "claim": None,
          "approval": None, "decision": None, "calls": 0, "cleared": 0, "tickets": [], "notices": 0,
-         "notes": [], "closing": "", "error": "", "approval_timeout_s": approval_timeout_s}
+         "notes": [], "closing": "", "error": "", "approval_timeout_s": approval_timeout_s,
+         "finding": "", "action": "", "follow_ups": []}
     customers = 0
     for ev in list(case.events.history):
         kind = ev["kind"]
@@ -228,6 +231,10 @@ def case_facts(case, approval_timeout_s: float) -> dict:
             f["approval"] = {"items": ev.get("items") or [], "approver": ev.get("approver", ""),
                              "department": "Quality", "requested_at": ev["at"]}
             f["stage"] = "approve"
+        elif kind == "follow_ups":
+            f["follow_ups"] = ev.get("tasks") or []
+        elif kind == "decision_made":
+            f["finding"], f["action"] = ev.get("finding", ""), ev.get("action", "")
         elif kind == "note_added":
             f["notes"].append({"by": ev.get("by", ""), "text": ev.get("text", ""), "at": ev["at"]})
         elif kind == "approval_decided":

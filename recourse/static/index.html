@@ -56,6 +56,9 @@
   .pop .opt.active { background: var(--bg); }
   .pop .opt[aria-selected="true"] b { color: var(--accent); }
   .pop .none { padding: 12px 8px; font-size: 13px; color: var(--muted); }
+  .pop .grp.demo, .pop .opt.demo b, .picker > button b.demo, .tag { color: var(--accent); }
+  .pop .opt.demo { box-shadow: inset 2px 0 0 var(--accent); }
+  .tag { font-size: 11px; font-weight: 500; margin-left: 6px; font-style: normal; }
 
   /* cases and tasks pages */
   .page { overflow: auto; min-height: 0; }
@@ -93,11 +96,16 @@
   .task ul.items li::before, .sum li::before { content: "– "; color: var(--muted); }
   .task .open { font-size: 13px; color: var(--muted); }
   .done-rows .r { grid-template-columns: minmax(0, 2.3fr) minmax(0, 2fr) 56px; }
+  .fu-rows .r { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1.6fr) auto 70px; }
+  .fu-rows .r > .m { white-space: nowrap; }
+  .fu-rows .r > .m:nth-child(2) { white-space: normal; }
+  .fu-rows .why { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 
   /* decide: approve, reject or add details; used on the task board and in a case */
   .decide textarea { display: block; width: 100%; margin-top: 16px; padding: 8px 10px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; resize: vertical; min-height: 40px; }
   .decide textarea:focus { outline: none; border-color: var(--edge); }
   .decide .btns .open { margin-left: auto; }
+  .decide .m.warn { color: var(--accent); }
   .notes { margin-top: 12px; display: grid; gap: 6px; font-size: 12.5px; }
   .notes li { padding-left: 10px; border-left: 2px solid var(--line); }
   .notes li b { font-weight: 500; }
@@ -305,6 +313,8 @@
     <div class="ph-row"><h1 class="ph">Tasks</h1><div class="seg" id="people" role="group" aria-label="Whose board"></div></div>
     <p class="lede">Decisions the agent is waiting on. It files nothing until the person it asked approves.</p>
     <div id="tasks-open"></div>
+    <h2 class="sh">Follow-up tasks the agent opened</h2>
+    <div id="tasks-follow"></div>
     <h2 class="sh">Done</h2>
     <div id="tasks-done"></div>
   </div>
@@ -652,7 +662,9 @@ function fresh() {
           start: null, end: null, scores: [], claim: null, writeback: "", code: null};
 }
 
+let demo = {code: "CP-2602", live: false};
 fetch("/api/status").then(r => r.json()).then(s => {
+  demo = {code: s.live_call_complaint || "CP-2602", live: !!s.twilio};
   loadComplaints(s.default_complaint);
 }).catch(() => loadComplaints());
 
@@ -669,7 +681,8 @@ async function loadComplaints(selected = "CP-2602") {
 function setPick(code) {
   $("code").innerHTML = `<option value="${esc(code)}" selected>${esc(code)}</option>`;
   const r = complaints.find(r => r.code === code);
-  $("pick-label").innerHTML = `<b>${esc(code)}</b>${r ? `${esc(r.customer)} · ${esc(r.text)}` : ""}`;
+  const isDemo = code === demo.code;
+  $("pick-label").innerHTML = `<b${isDemo ? ' class="demo"' : ""}>${esc(code)}</b>${isDemo ? `<em class="tag">${demo.live ? "● Live calls" : "Demo"}</em> ` : ""}${r ? `${esc(r.customer)} · ${esc(r.text)}` : ""}`;
 }
 
 function syncPicker() { if (S?.code && complaints.some(r => r.code === S.code)) setPick(S.code); }
@@ -678,13 +691,15 @@ let pickActive = 0;
 function renderPick() {
   const q = $("pick-q").value.trim().toLowerCase();
   const rows = complaints.filter(r => !q || `${r.code} ${r.customer} ${r.text} ${r.category}`.toLowerCase().includes(q));
-  const groups = {};
-  rows.forEach(r => (groups[r.category] ||= []).push(r));
+  const groups = {}, pinned = rows.filter(r => r.code === demo.code);
+  rows.filter(r => r.code !== demo.code).forEach(r => (groups[r.category] ||= []).push(r));
   let i = 0;
-  $("pick-list").innerHTML = Object.keys(groups).sort().map(g =>
-    `<li class="grp" role="presentation">${esc(g)} · ${groups[g].length}</li>` + groups[g].map(r =>
-      `<li class="opt" role="option" id="opt-${i}" data-i="${i++}" data-code="${esc(r.code)}" aria-selected="${r.code === $("code").value}">
-        <b>${esc(r.code)}</b><span>${esc(r.customer)}</span><small>${esc(r.text)}</small></li>`).join("")).join("")
+  const opt = (r, cls = "") =>
+    `<li class="opt ${cls}" role="option" id="opt-${i}" data-i="${i++}" data-code="${esc(r.code)}" aria-selected="${r.code === $("code").value}">
+      <b>${esc(r.code)}</b><span>${esc(r.customer)}${cls ? `<em class="tag">${demo.live ? "● Live phone calls" : "Demo case"}</em>` : ""}</span><small>${esc(r.text)}</small></li>`;
+  $("pick-list").innerHTML =
+    (pinned.length ? `<li class="grp demo" role="presentation">Demo for the judges${demo.live ? ": real calls to the providers" : ""}</li>` + pinned.map(r => opt(r, "demo")).join("") : "") +
+    Object.keys(groups).sort().map(g => `<li class="grp" role="presentation">${esc(g)} · ${groups[g].length}</li>` + groups[g].map(r => opt(r)).join("")).join("")
     || `<li class="none">No complaint matches.</li>`;
   pickActive = Math.min(pickActive, Math.max(i - 1, 0));
   markPick();
@@ -1031,6 +1046,13 @@ function apply(ev) {
       now(S.claim?.status === "approved" ? "Claim filed" : "Case closed");
       source.close();
       break;
+    case "follow_ups":
+      logLine({...ev, party: "agent", party_name: "Agent"}, "", `Opened ${plural((ev.tasks || []).length, "follow-up task", "follow-up tasks")}: ${(ev.tasks || []).map(t => t.title).join("; ")}`, "sys");
+      break;
+    case "decision_made":
+      logLine({...ev, party: "agent", party_name: "Agent"}, "", `Decision: ${ev.finding} Next: ${ev.action}.`, "sys");
+      now("Decision made");
+      break;
     case "note_added":
       $("notes").insertAdjacentHTML("beforeend", noteItem(ev));
       $("b-claim").hidden = false;
@@ -1070,9 +1092,27 @@ document.addEventListener("click", async e => {
     area.value = "";
     b.disabled = false;
   } else {
+    // Reject ends the claim, so it takes a second click; Approve is the expected path on stage.
+    if (b.dataset.act === "reject" && !b.dataset.armed) {
+      b.dataset.armed = "1";
+      b.textContent = "Click again to reject";
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Reject"; } }, 4000);
+      return;
+    }
     box.querySelectorAll("button").forEach(x => x.disabled = true);
-    const r = await post(`/api/cases/${id}/decision`, {decision: b.dataset.act, by, note: text});
-    if (!r.ok) box.querySelector(".m").textContent = "This case is no longer waiting for a decision.";
+    const approve = b.dataset.act === "approve";
+    const r = await post(`/api/cases/${id}/decision`, {decision: b.dataset.act, by, note: text}).catch(() => null);
+    // Show the outcome as soon as the server accepts it, without waiting for the live feed or the next poll.
+    if (r?.ok) {
+      box.innerHTML = `<p class="done-line"><b>${approve ? "Approved" : "Rejected"}</b> by ${esc(by)}. ${approve ? "The agent is filing the claim." : "The claim is on hold."}</p>`;
+    } else {
+      const d = lastCases.find(f => f.id === id)?.decision;
+      const m = box.querySelector(".m");
+      m.classList.add("warn");
+      m.textContent = d ? `Already decided: ${d.decision === "approve" ? "approved" : d.decision === "reject" ? "rejected" : "no decision in time"} by ${d.by} at ${hhmm(d.at)}.`
+                        : r ? "This case is no longer waiting for a decision." : "Could not reach the server. Try again.";
+      if (!r) box.querySelectorAll("button").forEach(x => x.disabled = false);
+    }
   }
   refresh();
 });
@@ -1087,17 +1127,24 @@ const mins = ms => ms < 60000 ? "under a minute" : plural(Math.round(ms / 60000)
 function summarize(f, inRail = false) {
   const c = f.claim, lines = [];
   const head = f.error ? `Stopped by an error: ${f.error}`
+    : f.finding ? f.finding
     : f.lead ? `${f.lead.party_name} is most likely at fault: ${pct(f.lead.share)}, confidence ${f.lead.confidence.toFixed(2)}.`
     : f.stage === "done" ? "The records and calls show no party at fault."
     : STAGE_TEXT[f.stage] + ".";
+  if (f.action) lines.push(`Decision: ${f.action}${f.status === "waiting" && /^File the claim/.test(f.action) ? ", once approved" : ""}.`);
   if (f.status === "waiting" && !inRail) lines.push(c ? `Approve or reject the claim of ${eur(c.amount_eur)} against ${c.counterparty}.` : "Approve or reject the fault finding.");
   if (c && c.status === "approved") lines.push(`Claim of ${eur(c.amount_eur)} filed against ${c.counterparty}. They must reply by ${c.deadline}.`);
   else if (c && f.decision) lines.push(`Claim of ${eur(c.amount_eur)} against ${c.counterparty} is on hold.`);
-  if (c?.uncovered_eur) lines.push(`Refer ${eur(c.uncovered_eur)} above the liability cap to the insurer.`);
-  f.tickets.forEach(t => lines.push(`Work item open for ${t}.`));
-  if (f.notices) lines.push(`Send the ${plural(f.notices, "customer notice", "customer notices")} the agent drafted.`);
+  if (c?.uncovered_eur && !(inRail && f.follow_ups.length)) lines.push(`Refer ${eur(c.uncovered_eur)} above the liability cap to the insurer.`);
+  if (f.follow_ups.length) {
+    f.follow_ups.slice(0, 3).forEach(t => lines.push(`${t.title} (${t.owner || t.team}, by ${t.due}).`));
+    if (f.follow_ups.length > 3) lines.push(`${f.follow_ups.length - 3} more follow-up tasks on the Tasks board.`);
+  } else {
+    f.tickets.forEach(t => lines.push(`Work item open for ${t}.`));
+    if (f.notices) lines.push(`Send the ${plural(f.notices, "customer notice", "customer notices")} the agent drafted.`);
+  }
   if (f.cleared && f.stage !== "trace" && !inRail) lines.push(`${f.cleared} parties cleared from the records without a call.`);
-  return {head, lines: lines.slice(0, 5)};
+  return {head, lines: lines.slice(0, 6)};
 }
 
 function statusOf(f) {
@@ -1143,16 +1190,22 @@ function renderTasks(cases) {
   const tasks = cases.filter(f => f.approval);
   const open = tasks.filter(f => f.status === "waiting");
   $("task-count").textContent = open.length || "";
-  const people = [...new Set(tasks.map(f => f.approval.approver))].sort();
+  const follow = cases.flatMap(f => f.follow_ups.map(t => ({...t, case: f})));
+  const people = [...new Set([...tasks.map(f => f.approval.approver), ...follow.map(t => t.owner).filter(Boolean)])].sort();
+  const myFollow = follow.filter(t => !person || t.owner === person);
   if (person && !people.includes(person)) people.unshift(person);
   const mine = tasks.filter(f => !person || f.approval.approver === person);
-  const key = JSON.stringify([person, people, mine.map(f => [f.id, f.status, f.notes.length])]);
+  const key = JSON.stringify([person, people, mine.map(f => [f.id, f.status, f.notes.length]), myFollow.length]);
   if (key !== taskKey) {
     taskKey = key;
     $("people").innerHTML = ["", ...people].map(p => `<button type="button" data-person="${esc(p)}" aria-pressed="${p === person}">${esc(p || "Everyone")}</button>`).join("");
     const mineOpen = mine.filter(f => f.status === "waiting"), done = mine.filter(f => f.status !== "waiting");
     $("tasks-open").innerHTML = mineOpen.length ? mineOpen.map(taskCard).join("")
       : `<p class="empty">Nothing is waiting${person ? ` for ${esc(person)}` : ""}. New approvals appear here as soon as the agent asks.</p>`;
+    $("tasks-follow").innerHTML = myFollow.length ? `<div class="rows fu-rows">${myFollow.map(t =>
+      `<a class="r" href="?case=${esc(t.case.id)}"><span><span class="t">${esc(t.title)}</span><span class="why">${esc(t.why)}</span></span>
+        <span class="m">${esc(t.owner ? `${t.owner}, ${t.team}` : t.team)}</span><span class="m">by ${esc(t.due)}</span><span class="m">${esc(t.case.code)}</span></a>`).join("")}</div>`
+      : `<p class="empty">No follow-up tasks${person ? ` for ${esc(person)}` : ""} yet. The agent opens them after it talks to the providers.</p>`;
     $("tasks-done").innerHTML = done.length ? `<div class="rows done-rows">${done.map(f => {
       const d = f.decision, word = d ? {approve: "Approved", reject: "Rejected", timeout: "No decision in time"}[d.decision] || d.decision : "Closed";
       return `<a class="r" href="?case=${esc(f.id)}"><span><span class="k">${esc(f.code)} · ${esc(f.approval.approver)}</span><span class="t">${esc(askOf(f))}</span></span>
@@ -1201,6 +1254,7 @@ function route() {
   $("v-tasks").hidden = view !== "tasks";
   $("v-case").hidden = view !== "case";
   document.querySelectorAll("nav.views a").forEach(a => a.dataset.view === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (view !== "case" && source) { source.close(); source = null; caseId = null; }
   if (view === "case" && id !== caseId) watch(id);
   if (view === "case") renderSummary(lastCases.find(f => f.id === caseId));
 }

@@ -15,6 +15,7 @@ from .channels.polyai_phone import PolyPhoneChannel
 from .channels.polyai_voice import PolyVoiceChannel
 from .channels.simulated import SimulatedChannel
 from .channels.twilio import TwilioChannel
+from .followups import decide_next
 from .claims import draft_claim, draft_notices
 from .config import Settings
 from .events import CaseEvents
@@ -183,6 +184,12 @@ class CaseRunner:
             emit("no_claim", message=f"No recovery claim: the fault lies with {lead.party_name}, inside {s.company}.")
         notices = draft_notices(inv, nar, responses, parties, lead, s.company)
         emit("notices_drafted", notices=notices, message=f"{len(notices)} customer notices drafted")
+
+        # 5b. What the providers said decides the next steps: follow-up tasks for named teams, then the decision
+        nxt = decide_next(nar, responses, claim, inv.get("employees") or {}, s.company)
+        if nxt:
+            emit("follow_ups", tasks=nxt["tasks"], message=f"{len(nxt['tasks'])} follow-up tasks opened")
+            emit("decision_made", finding=nxt["finding"], action=nxt["action"], message=f"{nxt['finding']} Next: {nxt['action']}.")
 
         # 6. Audit trail (pending review) and the approval gate
         review = [f for f in scores if needs_human(f, s.auto_approve_confidence)]
