@@ -1043,6 +1043,21 @@
   #cases .rows .k { display: block; margin: 0 0 2px; }
   #cases .rows .t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rec .m2 span { white-space: normal; }
+
+  /* ===== Complaint picker: compact one-line rows, neutral search ===== */
+  .pop { width: 540px; top: 46px; padding: 0; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 18px 40px -16px rgba(11, 11, 15, .28); overflow: hidden; }
+  .pop input { margin: 0; height: 46px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: #fff; font-size: 14px; }
+  .pop input:focus { border: 0; border-bottom: 1px solid var(--line); box-shadow: none; background: #fff; }
+  .pop ul { padding: 4px 6px 8px; scrollbar-width: thin; }
+  .pop .grp, .pop .grp.demo { position: sticky; top: 0; z-index: 1; background: #fff; padding: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #8A8A94; }
+  .pop .opt { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 8px; font-size: 13.5px; box-shadow: none !important; }
+  .pop .opt b, .pop .opt.demo b { flex: none; width: 66px; font-size: 12.5px; font-weight: 600; color: #6B6B76 !important; font-variant-numeric: tabular-nums; }
+  .pop .opt span { flex: none; max-width: 210px; font-weight: 600; color: var(--text); }
+  .pop .opt small { flex: 1 1 auto; min-width: 0; font-size: 13px; color: #8A8A94; }
+  .pop .opt .tag { display: none; }
+  .pop .opt.active, .pop .opt:hover { background: #F4F4F2; }
+  .pop .opt[aria-selected="true"] { background: #F4F4F2; }
+  .pop .opt[aria-selected="true"]::after { content: "✓"; flex: none; margin-left: auto; color: var(--text); font-weight: 700; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -1467,7 +1482,7 @@ function renderPick() {
     `<li class="opt ${cls}" role="option" id="opt-${i}" data-i="${i++}" data-code="${esc(r.code)}" aria-selected="${r.code === $("code").value}">
       <b>${esc(r.code)}</b><span>${esc(r.customer)}${cls ? `<em class="tag">${demo.live ? "● Live phone calls" : "Demo case"}</em>` : ""}</span><small>${esc(r.text)}</small></li>`;
   $("pick-list").innerHTML =
-    (pinned.length ? `<li class="grp demo" role="presentation">Demo for the judges${demo.live ? ": real calls to the providers" : ""}</li>` + pinned.map(r => opt(r, "demo")).join("") : "") +
+    (pinned.length ? `<li class="grp demo" role="presentation">Demo case${demo.live ? " · real calls" : ""}</li>` + pinned.map(r => opt(r, "demo")).join("") : "") +
     Object.keys(groups).sort().map(g => `<li class="grp" role="presentation">${esc(g)} · ${groups[g].length}</li>` + groups[g].map(r => opt(r)).join("")).join("")
     || `<li class="none">No complaint matches.</li>`;
   pickActive = Math.min(pickActive, Math.max(i - 1, 0));
