@@ -1015,6 +1015,34 @@
   #cases-lede { display: none !important; }
   .rec { align-items: stretch; } .rec .m2 { display: flex; flex-direction: column; justify-content: flex-start; }
   #cases { margin-top: 40px !important; }
+
+  /* ===== Compact hero + paginated cases ===== */
+  #v-cases .wrap::before { height: 196px; }
+  #v-tasks .wrap::before { height: 120px; }
+  .page .ph, #v-cases .ph { font-size: 26px; padding-top: 10px; }
+  .lede2 { margin-top: 4px; font-size: 14px; }
+  .rec { padding: 14px 32px 0; gap: 8px; }
+  .rec .m2, .rec .m2:first-child, .rec .m2.hero { padding: 10px 14px; border-radius: 12px; }
+  .rec .m2 b, .rec .hero b { font-size: 20px; }
+  .rec .m2 span { margin-top: 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec-note { display: none; }
+  #cases { margin-top: 26px !important; }
+  #cases .rows a.r > :first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #cases .rows .r { padding-top: 10px; padding-bottom: 10px; }
+  #cases .rows a.r.pg-hide { display: none; }
+  .pager { display: flex; align-items: center; justify-content: space-between; margin: 12px 4px 0; font-size: 13px; color: #6B6B76; }
+  .pager div { display: flex; gap: 6px; }
+  .pager button { height: 30px; min-width: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); font-weight: 600; box-shadow: none; }
+  .pager button[aria-current="true"] { background: var(--text); color: #fff; border-color: var(--text); }
+  .pager button:disabled { opacity: .4; }
+  #tasks-open { margin-top: 40px !important; }
+  #tasks-open:has(> .empty) { display: none; }
+  #v-tasks .wrap:has(#tasks-open > .empty) .lede::after { content: " Nothing is waiting right now."; font-weight: 600; color: #fff; }
+  #v-tasks .sh { margin-top: 40px; }
+  #cases .rows a.r > :first-child { white-space: normal; overflow: hidden; min-width: 0; }
+  #cases .rows .k { display: block; margin: 0 0 2px; }
+  #cases .rows .t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec .m2 span { white-space: normal; }
 </style>
 </head>
 <body>
@@ -2201,7 +2229,7 @@ setInterval(refresh, 2000);
 /* Recovery summary on the Cases page + clearer claim column and status colours (reads /api/cases; display only). */
 (() => {
   const wrap = document.querySelector("#v-cases .wrap"), lede = document.getElementById("cases-lede"); if (!wrap || !lede) return;
-  const l2 = document.createElement("p"); l2.className = "lede lede2"; l2.textContent = "Every complaint traced to the party that caused it, and the money claimed back from them."; lede.after(l2);
+  const l2 = document.createElement("p"); l2.className = "lede lede2"; l2.textContent = "Every complaint traced to the party at fault, and the money claimed back."; lede.after(l2);
   const box = document.createElement("div"); box.className = "rec"; l2.after(box);
   const note = document.createElement("p"); note.className = "rec-note"; box.after(note);
   const eur = n => n >= 1e6 ? "€" + (n / 1e6).toFixed(1) + "m" : "€" + Math.round(n).toLocaleString("en-GB");
@@ -2216,13 +2244,13 @@ setInterval(refresh, 2000);
     const mins = cs.filter(c => c.decision && c.decision.at && c.started_at && c.decision.decision !== "timeout")
                    .map(c => (new Date(c.decision.at) - new Date(c.started_at)) / 60000).filter(m => m > 0);
     const avg = mins.length ? mins.reduce((x, y) => x + y, 0) / mins.length : null;
-    box.innerHTML = `<div class="m2 hero"><b>${eur(sum(filed))}</b><span>Recovered · claimed back from the party at fault</span></div>
-      <div class="m2 good"><b>${eur(hours * RATE)}</b><span>Staff cost saved · ${hours.toLocaleString("en-GB")} hours of chasing</span></div>
-      <div class="m2"><b>${ruled.toLocaleString("en-GB")}</b><span>Parties ruled out from the records, no call</span></div>
-      <div class="m2"><b>${avg == null ? "–" : avg < 1 ? "<1 min" : Math.round(avg) + " min"}</b><span>Complaint to decision · usually weeks by hand</span></div>
-      <div class="m2"><b>${eur(sum(waiting))}</b><span>Waiting for your approval</span></div>
-      <div class="m2"><b>${cs.length}</b><span>Complaints investigated</span></div>`;
-    note.textContent = `Savings assume ${MIN_PER_PARTY} min of staff time per party chased by hand at €${RATE}/h. Freight damage claims take about 65 days to settle by hand (Infios).`;
+    box.innerHTML = `<div class="m2 hero"><b>${eur(sum(filed))}</b><span>Recovered from the party at fault</span></div>
+      <div class="m2 good"><b>${eur(hours * RATE)}</b><span>Saved · ${hours.toLocaleString("en-GB")} staff hours</span></div>
+      <div class="m2"><b>${ruled.toLocaleString("en-GB")}</b><span>Ruled out without a call</span></div>
+      <div class="m2"><b>${avg == null ? "–" : avg < 1 ? "<1 min" : Math.round(avg) + " min"}</b><span>To decision (weeks by hand)</span></div>
+      <div class="m2"><b>${eur(sum(waiting))}</b><span>Waiting for approval</span></div>
+      <div class="m2"><b>${cs.length}</b><span>Complaints handled</span></div>`;
+    box.title = note.textContent = `Savings assume ${MIN_PER_PARTY} min of staff time per party chased by hand at €${RATE}/h. Freight damage claims take about 65 days to settle by hand (Infios).`;
   }
   load(); setInterval(load, 4000);
   const tidy = () => {
@@ -2230,6 +2258,26 @@ setInterval(refresh, 2000);
     document.querySelectorAll("#cases .st").forEach(e => { const t = e.textContent; e.classList.toggle("ok", /filed|approved/i.test(t)); e.classList.toggle("hold", /on hold/i.test(t)); });
   };
   new MutationObserver(tidy).observe(document.getElementById("cases") || document.body, {childList: true, subtree: true}); tidy();
+})();
+</script>
+<script>
+/* Paginate the cases list (display only). */
+(() => {
+  const host = document.getElementById("cases"); if (!host) return;
+  const SIZE = 8; let page = 0, busy = false;
+  const pager = document.createElement("div"); pager.className = "pager"; host.after(pager);
+  function apply() {
+    if (busy) return; busy = true;
+    const rows = [...host.querySelectorAll(".rows a.r")], n = Math.max(1, Math.ceil(rows.length / SIZE));
+    if (page >= n) page = n - 1;
+    rows.forEach((r, i) => r.classList.toggle("pg-hide", Math.floor(i / SIZE) !== page));
+    const html = rows.length <= SIZE ? (rows.length ? `<span>${rows.length} case${rows.length === 1 ? "" : "s"}</span>` : "")
+      : `<span>${page * SIZE + 1}–${Math.min(rows.length, (page + 1) * SIZE)} of ${rows.length} cases</span><div><button data-pg="${page - 1}" ${page ? "" : "disabled"}>‹</button>${Array.from({length: n}, (_, i) => `<button data-pg="${i}" aria-current="${i === page}">${i + 1}</button>`).join("")}<button data-pg="${page + 1}" ${page < n - 1 ? "" : "disabled"}>›</button></div>`;
+    if (pager.innerHTML !== html) pager.innerHTML = html;
+    busy = false;
+  }
+  pager.addEventListener("click", e => { const b = e.target.closest("button[data-pg]"); if (!b || b.disabled) return; page = +b.dataset.pg; apply(); });
+  new MutationObserver(apply).observe(host, {childList: true, subtree: true}); apply();
 })();
 </script>
 <script>
