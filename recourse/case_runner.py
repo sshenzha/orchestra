@@ -3,12 +3,14 @@ trace -> narrow -> contact in parallel -> score -> approve -> claim -> write bac
 from __future__ import annotations
 
 import asyncio
+import re
 import uuid
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from .calls import CallRegistry
 from .channels.polyai_phone import PolyPhoneChannel
 from .channels.polyai_voice import PolyVoiceChannel
 from .channels.simulated import SimulatedChannel
@@ -32,10 +34,11 @@ def load_parties(path: Path = ROOT / "data" / "parties.yaml") -> dict[str, Party
 
 
 class Case:
-    def __init__(self, complaint_code: str, trigger: str):
+    def __init__(self, complaint_code: str, trigger: str, trigger_text: str = ""):
         self.id = uuid.uuid4().hex[:6]
         self.complaint_code = complaint_code
         self.trigger = trigger
+        self.trigger_text = trigger_text
         self.events = CaseEvents(self.id)
         self.status = "running"
         self.decision: asyncio.Future | None = None
@@ -48,13 +51,33 @@ class CaseRunner:
         self.graph = graph
         self.llm = LLM(settings)
         self.cases: dict[str, Case] = {}
+        self.latest: str | None = None
+        self.calls = CallRegistry()
         self.notifier = notifier  # Slack bot, optional: async request_approval(case, items)
 
-    def start(self, complaint_code: str, trigger: str = "dashboard") -> Case:
-        case = Case(complaint_code, trigger)
+    def start(self, complaint_code: str, trigger: str = "dashboard", trigger_text: str = "") -> Case:
+        case = Case(complaint_code, trigger, trigger_text)
         self.cases[case.id] = case
+        self.latest = case.id
         case.task = asyncio.create_task(self._run_safe(case))
         return case
+
+    async def resolve_complaint(self, *spoken: str) -> str:
+        """Map what a caller said (complaint code, delivery number, customer name) to a complaint in the graph."""
+        text = " ".join(x for x in spoken if x)
+        flat = re.sub(r"[^A-Z0-9]", "", text.upper())
+        if m := re.search(r"CP(\d{3,5})", flat):
+            return f"CP-{m.group(1)}"
+        delivery = f"DL-{m.group(1)}" if (m := re.search(r"DL(\d{4,7})", flat)) else ""
+        finder = getattr(self.graph, "find_complaint", None)
+        if finder:
+            try:
+                found = await asyncio.to_thread(finder, delivery, text)
+                if found:
+                    return found
+            except Exception as exc:  # noqa: BLE001
+                print(f"[graph] complaint lookup failed: {exc}")
+        return self.settings.default_complaint
 
     def approve(self, case_id: str, decision: str, by: str = "dashboard") -> bool:
         case = self.cases.get(case_id)
@@ -63,20 +86,21 @@ class CaseRunner:
         case.decision.set_result((decision, by))
         return True
 
-    def channel_for(self, party: Party):
+    def channel_for(self, party: Party, case: Case):
         if self.settings.voice_party == party.sid or party.channel == "polyai_voice":
             return PolyVoiceChannel(self.settings)
         if party.channel == "polyai_phone":
-            return PolyPhoneChannel(self.settings)
+            return PolyPhoneChannel(self.settings, self.calls, case.id)
         return SimulatedChannel(self.settings, self.llm)
 
     async def _contact(self, case: Case, party: Party, goal) -> PartyResponse:
         emit = case.events.emit
-        primary = self.channel_for(party)
+        primary = self.channel_for(party, case)
         emit("call_started", party=party.sid, party_name=party.name, channel=primary.name, reason=party.reason,
              questions=[q.text for q in goal.questions])
+        timeout = getattr(primary, "timeout_s", self.settings.call_timeout_s) + 30
         try:
-            resp = await asyncio.wait_for(primary.contact(party, goal, emit), self.settings.call_timeout_s + 30)
+            resp = await asyncio.wait_for(primary.contact(party, goal, emit), timeout)
         except Exception as exc:  # noqa: BLE001
             if isinstance(primary, SimulatedChannel):
                 resp = PartyResponse(party_sid=party.sid, status="failed", channel_used=primary.name, summary=str(exc))
@@ -101,7 +125,8 @@ class CaseRunner:
     async def run(self, case: Case) -> None:
         emit = case.events.emit
         s = self.settings
-        emit("case_started", message=f"Complaint {case.complaint_code} received via {case.trigger}")
+        said = f': "{case.trigger_text}"' if case.trigger_text else ""
+        emit("case_started", message=f"Complaint {case.complaint_code} received via {case.trigger}{said}")
 
         # 1. Trace
         inv = await asyncio.to_thread(self.graph.investigate, case.complaint_code)
@@ -140,6 +165,8 @@ class CaseRunner:
             p = overlay.get(sp.sid) or Party(sid=sp.sid, role=sp.role, name=sp.name,
                                              persona=f"You work at {sp.name}. Answer plainly and briefly.")
             p.reason = sp.reason
+            if sp.sid in s.phones:  # a judge plays this party on their own phone
+                p.phone, p.channel = s.phones[sp.sid], "polyai_phone"
             parties.append(p)
         goals = {p.sid: build_goal(p, inv, s.company) for p in parties}
         results = await asyncio.gather(*(self._contact(case, p, goals[p.sid]) for p in parties))

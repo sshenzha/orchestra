@@ -163,13 +163,14 @@ uvicorn recourse.app:app --port 8000      # dashboard at http://localhost:8000
 
 Needs macOS 15+ on Apple silicon or Linux; otherwise `docker compose up -d`. Keep the datasets repo outside this repo or gitignore it.
 
-Environment variables (never commit them; see `.env.example`): `POLY_API_KEY`, `POLY_REALTIME_URL`, `RECOURSE_VOICE_PARTY`, `POLYAI_OUTBOUND_TOKEN`, `POLYAI_OUTBOUND_HOST`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_CHANNEL_ID`, `TURINGDB_HOST`, `TURINGDB_PORT`. `.env` is gitignored.
+Environment variables (never commit them; see `.env.example`): `POLY_API_KEY`, `POLY_REALTIME_URL`, `RECOURSE_VOICE_PARTY`, `POLYAI_OUTBOUND_TOKEN`, `POLYAI_OUTBOUND_HOST`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` (a proxy such as LiteLLM), `POLY_AGENT_ID`, `POLY_ENVIRONMENT`, `POLY_AGENTS_API_KEY`, `RECOURSE_PHONES`, `RECOURSE_WEBHOOK_KEY`, `PHONE_CALL_TIMEOUT_S`, `RECOURSE_PHONE_DRY_RUN` (real phone calls, see `polyai/README.md`), `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_CHANNEL_ID`, `TURINGDB_HOST`, `TURINGDB_PORT`. `.env` is gitignored.
 
 ## Repo layout (built)
 
 ```
 recourse/
-  app.py            FastAPI: start case, SSE stream, decision endpoint, serves dashboard
+  app.py            FastAPI: start case, SSE stream, decision endpoint, serves dashboard, /api/polyai/* webhooks
+  calls.py          phone calls in flight; PolyAI's hosted agent fetches its brief and posts answers here
   case_runner.py    orchestration: trace, narrow, fan out, score, approve, claim, write back
   graph.py          TuringDB query library and fixture fallback
   narrowing.py      failed-vs-good comparison; who to call, who is cleared, and why
@@ -183,8 +184,9 @@ recourse/
   static/index.html dashboard
 data/parties.yaml   demo contacts, personas, contract terms
 data/fixtures/      saved graph results for the offline fallback
-scripts/            run_case.py, check_polyai.py, snapshot_fixture.py
-docs/
+polyai/README.md    Agent Studio setup for the live demo: inbound customer line, outbound caller to judges
+scripts/            run_case.py, check_polyai.py, snapshot_fixture.py, fake_polyai.py
+docs/               demo-roles.md has the judges' role cards
 ```
 
 ## Status

@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import secrets
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
+from .calls import mask
 from .case_runner import CaseRunner
 from .config import ROOT, get_settings
 from .graph import connect
@@ -38,7 +40,10 @@ async def lifespan(app: FastAPI):
             print(f"[slack] not started: {exc}")
     print(f"[recourse] graph={'live TuringDB' if getattr(graph, 'live', False) else 'fixture'} "
           f"claude={settings.has_claude} polyai={settings.has_poly} slack={settings.has_slack} "
-          f"voice_party={settings.voice_party}")
+          f"voice_party={settings.voice_party} phone={settings.has_phone} phones={sorted(settings.phones)}"
+          + (" DRY RUN" if settings.phone_dry_run else ""))
+    if not settings.webhook_key:
+        print("[recourse] RECOURSE_WEBHOOK_KEY is not set: /api/polyai/* accepts any caller. Set it before opening a tunnel.")
     yield
     if slack_task:
         slack_task.cancel()
@@ -57,6 +62,44 @@ class Decision(BaseModel):
     by: str = "dashboard"
 
 
+class PolyComplaint(BaseModel):
+    customer: str = ""
+    delivery: str = ""
+    problem: str = ""
+    complaint_code: str = ""
+    caller_number: str = ""
+
+
+class PolyAnswer(BaseModel):
+    call_id: str = ""
+    number: str = ""
+    question_id: str
+    answer: str
+    confirms: bool | None = None
+    evidence_offered: str = ""
+
+
+class PolyEnd(BaseModel):
+    call_id: str = ""
+    number: str = ""
+    summary: str = ""
+
+
+def polyai_key(x_recourse_key: str | None = Header(default=None), authorization: str | None = Header(default=None)) -> None:
+    """Guards the endpoints a public tunnel exposes. PolyAI's APIs tab sends the key as a header or a Bearer token."""
+    key = state["settings"].webhook_key
+    given = x_recourse_key or (authorization or "").removeprefix("Bearer ").strip()
+    if key and not secrets.compare_digest(given, key):
+        raise HTTPException(401, "bad X-Recourse-Key")
+
+
+def _call(call_id: str, number: str):
+    call = state["runner"].calls.find(call_id, number)
+    if not call:
+        raise HTTPException(404, "no Recourse call is waiting for this call id or number")
+    return call
+
+
 @app.get("/")
 async def index():
     return FileResponse(STATIC / "index.html")
@@ -66,7 +109,13 @@ async def index():
 async def status():
     s = state["settings"]
     return {"graph": "live" if getattr(state["graph"], "live", False) else "fixture", "claude": s.has_claude,
-            "polyai": s.has_poly, "slack": s.has_slack, "voice_party": s.voice_party}
+            "polyai": s.has_poly, "slack": s.has_slack, "voice_party": s.voice_party,
+            "phone": s.has_phone, "phone_parties": sorted(s.phones), "phone_dry_run": s.phone_dry_run}
+
+
+@app.get("/api/cases/latest")
+async def latest_case():
+    return {"id": state["runner"].latest}
 
 
 @app.post("/api/cases")
@@ -93,3 +142,42 @@ async def decide(case_id: str, body: Decision):
     if not state["runner"].approve(case_id, body.decision, body.by):
         raise HTTPException(409, "nothing is waiting for approval on this case")
     return {"ok": True}
+
+
+# ---------- called by PolyAI's hosted agents (polyai/README.md) ----------
+
+@app.post("/api/polyai/complaint", dependencies=[Depends(polyai_key)])
+async def polyai_complaint(body: PolyComplaint):
+    """The inbound agent heard a complaint: open a case. The reply is read out to the caller."""
+    runner = state["runner"]
+    code = await runner.resolve_complaint(body.complaint_code, body.delivery, body.customer, body.problem)
+    who = body.customer or "an unnamed caller"
+    case = runner.start(code, trigger=f"phone call from {who}", trigger_text=body.problem)
+    return {"case_id": case.id, "complaint": code,
+            "say": "Thank you. I have logged your complaint and our quality team has started tracing the delivery. "
+                   "Please keep the remaining product to one side. We will contact you today."}
+
+
+@app.get("/api/polyai/brief", dependencies=[Depends(polyai_key)])
+async def polyai_brief(call_id: str = "", number: str = ""):
+    return _call(call_id, number).brief()
+
+
+@app.post("/api/polyai/answer", dependencies=[Depends(polyai_key)])
+async def polyai_answer(body: PolyAnswer):
+    call = _call(body.call_id, body.number)
+    call.record(body.question_id, body.answer, body.confirms, body.evidence_offered)
+    return {"ok": True, "remaining": call.remaining()}
+
+
+@app.post("/api/polyai/end", dependencies=[Depends(polyai_key)])
+async def polyai_end(body: PolyEnd):
+    _call(body.call_id, body.number).finish(body.summary)
+    return {"ok": True}
+
+
+@app.get("/api/polyai/calls", dependencies=[Depends(polyai_key)])
+async def polyai_calls():
+    """Open calls, for scripts/fake_polyai.py and for checking from a terminal."""
+    return [{"call_id": c.id, "case_id": c.case_id, "party": c.party.sid, "party_name": c.party.name,
+             "number": mask(c.number), "remaining": c.remaining()} for c in state["runner"].calls.open_calls()]

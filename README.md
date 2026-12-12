@@ -32,6 +32,8 @@ uvicorn recourse.app:app --port 8000     # dashboard at http://localhost:8000
 
 Nothing is required except Python: with no TuringDB it uses `data/fixtures/CP-2602.json`, with no PolyAI key the calls are scripted, with no Anthropic key the parties use the scripted answers in `data/parties.yaml`.
 
+Claude calls can go through a proxy that speaks the Anthropic Messages API, such as LiteLLM: set `ANTHROPIC_BASE_URL`, the proxy's key in `ANTHROPIC_API_KEY` (or `ANTHROPIC_AUTH_TOKEN` for a Bearer token), and a model name the proxy serves in `ANTHROPIC_MODEL`.
+
 ## Voice: PolyAI
 
 What the docs say, and what we use:
@@ -39,7 +41,9 @@ What the docs say, and what we use:
 | Route | Status | Used for |
 | --- | --- | --- |
 | Dialog-RSN-1 realtime, `wss://api.studio.poly.ai/v1/realtime`, header `X-API-KEY` | Self-serve with the key | Our side of every call. Text mode for the simulated parties, audio mode for the live one |
-| Outbound Calling API, `POST /v1/outbound-calling`, header `X-PolyAi-Auth-Token` | PolyAI must enable it and issue a token | `polyai_phone` channel, off by default |
+| Agents API outbound calls, `POST /v1/agents/{id}/telephony/outbound-calls`, header `X-API-KEY` | PolyAI must enable outbound calling for the agent | `polyai_phone` channel: a judge's mobile rings |
+
+- **Real phone calls (the planned demo):** a teammate phones the complaint in to a PolyAI number, and PolyAI rings each judge who plays a stakeholder. Setup, prompts and function code for Agent Studio are in `polyai/README.md`; role cards are in `docs/demo-roles.md`. Only parties listed in `RECOURSE_PHONES` get a real call. Rehearse without PolyAI: `RECOURSE_PHONE_DRY_RUN=1` plus `python scripts/fake_polyai.py`.
 
 - **Live call on stage:** set `RECOURSE_VOICE_PARTY=supplier:halvard` (or `channel: polyai_voice` in `data/parties.yaml`). The agent speaks through the laptop and the judge playing the supplier answers into the mic. Use a headset to avoid echo.
 - If the key was made in a regional Studio, set `POLY_REALTIME_URL` to that region's host. `scripts/check_polyai.py` tries the common hosts.
@@ -50,7 +54,8 @@ What the docs say, and what we use:
 
 ```
 recourse/
-  app.py           FastAPI: start case, SSE stream, decision endpoint, dashboard
+  app.py           FastAPI: start case, SSE stream, decision endpoint, dashboard, /api/polyai/* for PolyAI's agents
+  calls.py         phone calls in flight: brief, answers and end of call posted by PolyAI
   case_runner.py   trace, narrow, fan out, score, approve, claim, write back
   graph.py         TuringDB query library and fixture fallback
   narrowing.py     faulty-vs-good comparison, who to call and why
@@ -63,7 +68,8 @@ recourse/
   static/index.html
 data/parties.yaml  demo contacts, personas, contract terms
 data/fixtures/     saved graph results for the offline fallback
-scripts/           run_case.py, check_polyai.py, snapshot_fixture.py
+polyai/README.md   Agent Studio setup: inbound customer line and outbound caller
+scripts/           run_case.py, check_polyai.py, snapshot_fixture.py, fake_polyai.py (rehearse phone calls)
 ```
 
 ## TuringDB notes

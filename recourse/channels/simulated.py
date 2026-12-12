@@ -68,7 +68,7 @@ class PersonaResponder:
 
     async def reply(self, agent_text: str) -> str:
         self.history.append({"role": "user", "content": agent_text})
-        text = await self.llm.text(self.system, self.history, max_tokens=150)
+        text = await self.llm.text(self.system, self.history)
         if not text:
             text = await self.fallback.reply(agent_text)
         self.history.append({"role": "assistant", "content": text})

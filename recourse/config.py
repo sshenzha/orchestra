@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,6 +37,22 @@ def _env(*names: str, default: str | None = None) -> str | None:
     return default
 
 
+def _phones(raw: str | None) -> dict[str, str]:
+    """RECOURSE_PHONES="supplier:halvard=+447700900001, carrier:2=+447700900002" (sids contain ':', so split on '=')."""
+    out = {}
+    for item in (raw or "").split(","):
+        if "=" in item:
+            sid, number = item.split("=", 1)
+            out[sid.strip()] = number.strip().replace(" ", "")
+    return out
+
+
+def _https_base(realtime_url: str) -> str:
+    """wss://api.uk.poly.ai/v1/realtime -> https://api.uk.poly.ai: the Agents API lives on the same regional host."""
+    host = realtime_url.split("://", 1)[-1].split("/", 1)[0]
+    return f"https://{host}"
+
+
 @dataclass
 class Settings:
     turingdb_host: str
@@ -57,10 +73,27 @@ class Settings:
     call_timeout_s: float = 120.0
     approval_timeout_s: float = 900.0
     company: str = "Norvane Chemicals"
+    default_complaint: str = "CP-2602"
+    # A proxy that speaks the Anthropic Messages API, such as LiteLLM.
+    anthropic_base_url: str | None = None
+    anthropic_auth_token: str | None = None
+    # Real phone calls (PolyAI Agents API outbound). sid -> E.164 number; kept in .env, never in git.
+    phones: dict[str, str] = field(default_factory=dict)
+    poly_agent_id: str | None = None
+    poly_agents_api_key: str | None = None
+    poly_api_base: str = "https://api.studio.poly.ai"
+    poly_environment: str = "sandbox"
+    phone_call_timeout_s: float = 180.0
+    phone_dry_run: bool = False
+    webhook_key: str | None = None
 
     @property
     def has_claude(self) -> bool:
-        return bool(self.anthropic_api_key)
+        return bool(self.anthropic_api_key or self.anthropic_auth_token or self.anthropic_base_url)
+
+    @property
+    def has_phone(self) -> bool:
+        return bool((self.poly_agent_id and self.poly_agents_api_key) or self.poly_outbound_token or self.phone_dry_run)
 
     @property
     def has_poly(self) -> bool:
@@ -73,6 +106,7 @@ class Settings:
 
 def get_settings() -> Settings:
     load_dotenv()
+    realtime_url = _env("POLY_REALTIME_URL", default="wss://api.studio.poly.ai/v1/realtime")
     return Settings(
         turingdb_host=_env("TURINGDB_HOST", default="localhost"),
         turingdb_port=int(_env("TURINGDB_PORT", default="6666")),
@@ -81,7 +115,7 @@ def get_settings() -> Settings:
         anthropic_model=_env("ANTHROPIC_MODEL", default="claude-sonnet-5-5"),
         poly_api_key=_env("POLY_API_KEY", "POLYAI_API_KEY"),
         # Keys from a regional Studio need that region's host, e.g. wss://api.us.poly.ai/v1/realtime
-        poly_realtime_url=_env("POLY_REALTIME_URL", default="wss://api.studio.poly.ai/v1/realtime"),
+        poly_realtime_url=realtime_url,
         # Outbound phone calls are not self-serve: PolyAI must enable them and issue this token.
         poly_outbound_token=_env("POLYAI_OUTBOUND_TOKEN"),
         poly_outbound_host=_env("POLYAI_OUTBOUND_HOST", default="https://api.us-1.platform.polyai.app"),
@@ -93,4 +127,16 @@ def get_settings() -> Settings:
         auto_approve_confidence=float(_env("AUTO_APPROVE_CONFIDENCE", default="0.85")),
         auto_approve_max_eur=float(_env("AUTO_APPROVE_MAX_EUR", default="5000")),
         call_timeout_s=float(_env("CALL_TIMEOUT_S", default="120")),
+        approval_timeout_s=float(_env("APPROVAL_TIMEOUT_S", default="900")),
+        default_complaint=_env("RECOURSE_DEFAULT_COMPLAINT", default="CP-2602"),
+        anthropic_base_url=_env("ANTHROPIC_BASE_URL"),
+        anthropic_auth_token=_env("ANTHROPIC_AUTH_TOKEN"),
+        phones=_phones(_env("RECOURSE_PHONES")),
+        poly_agent_id=_env("POLY_AGENT_ID"),
+        poly_agents_api_key=_env("POLY_AGENTS_API_KEY", "POLY_API_KEY", "POLYAI_API_KEY"),
+        poly_api_base=_env("POLY_API_BASE", default=_https_base(realtime_url)),
+        poly_environment=_env("POLY_ENVIRONMENT", default="sandbox"),
+        phone_call_timeout_s=float(_env("PHONE_CALL_TIMEOUT_S", default="180")),
+        phone_dry_run=_env("RECOURSE_PHONE_DRY_RUN", default="0") not in ("0", "false", "no", ""),
+        webhook_key=_env("RECOURSE_WEBHOOK_KEY"),
     )

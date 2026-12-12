@@ -93,7 +93,8 @@ let source = null, caseId = null, evidence = {};
 
 fetch("/api/status").then(r => r.json()).then(s => {
   $("status").textContent = `Graph: ${s.graph} · PolyAI: ${s.polyai ? "on" : "off"} · Claude: ${s.claude ? "on" : "off"} · Slack: ${s.slack ? "on" : "off"}`
-    + (s.voice_party ? ` · Live voice: ${s.voice_party}` : "");
+    + (s.voice_party ? ` · Live voice: ${s.voice_party}` : "")
+    + (s.phone_parties.length ? ` · Phone: ${s.phone_parties.length} ${s.phone_parties.length === 1 ? "party" : "parties"}${s.phone_dry_run ? " (dry run)" : ""}` : "");
 });
 
 $("start").onclick = async () => {
@@ -167,8 +168,22 @@ function handle(ev) {
         ${evidenceList(s.evidence.map(e => e.id))}</div>`).join("") + `<p class="muted">${esc(ev.message)}</p>`;
       log(ev, "Suspects ranked from the graph");
       break;
-    case "call_started": partyCard(ev); log(ev, `Contacting ${ev.party_name} (${ev.channel})`); break;
+    case "call_started": {
+      const how = {simulated: "simulated call", polyai_voice: "live voice call", polyai_phone: "phone call"}[ev.channel] || ev.channel;
+      const st = partyCard(ev).querySelector(".state");
+      if (ev.channel === "polyai_phone") st.textContent = "Dialling";
+      log(ev, `Contacting ${ev.party_name} (${how})`);
+      break;
+    }
     case "call_live": partyCard(ev).querySelector(".state").textContent = "Live voice call"; log(ev, ev.message); break;
+    case "call_dialling": partyCard(ev).querySelector(".state").textContent = "Ringing"; log(ev, ev.message); break;
+    case "call_status": {
+      const label = {queued: "Dialling", calling: "Ringing", success: "On the phone", failure: "No answer"}[ev.status];
+      if (label) partyCard(ev).querySelector(".state").textContent = label;
+      break;
+    }
+    case "call_connected": partyCard(ev).querySelector(".state").textContent = "On the phone"; log(ev, ev.message); break;
+    case "channel_warning": log(ev, `${ev.party_name}: ${ev.message}`); break;
     case "turn": {
       const tr = partyCard(ev).querySelector(".transcript");
       tr.insertAdjacentHTML("beforeend", `<div class="turn ${ev.speaker}"><span class="who">${ev.speaker === "agent" ? "Agent" : esc(ev.party_name)}</span>${esc(ev.text)}</div>`);
@@ -226,8 +241,16 @@ async function decide(d) {
                                                body: JSON.stringify({decision: d, by: "dashboard"})});
 }
 
+// A complaint phoned in to PolyAI opens a case server-side; follow the newest case so the screen picks it up.
+async function followLatest() {
+  try {
+    const {id} = await (await fetch("/api/cases/latest")).json();
+    if (id && id !== caseId) watch(id);
+  } catch (e) { /* server restarting; try again on the next tick */ }
+}
 const q = new URLSearchParams(location.search).get("case");
-if (q) watch(q);
+if (q) watch(q); else followLatest();
+setInterval(followLatest, 2000);
 </script>
 </body>
 </html>

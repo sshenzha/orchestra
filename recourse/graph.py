@@ -214,6 +214,13 @@ class GraphClient:
         )
         return rows[0] if rows else None
 
+    def find_complaint(self, delivery: str = "", spoken: str = "") -> str | None:
+        """Complaint for a delivery code, else the newest one whose customer name the caller said.
+        Matched in Python because TuringDB 3.1 string functions are not reliable."""
+        rows = self.q("""MATCH (cp:Complaint)-[:FROM_CUSTOMER]->(cu:Customer), (cp)-[:ABOUT_SHIPMENT]->(sh:Shipment)
+                         RETURN cp.code AS code, cu.name AS customer, sh.code AS shipment, cp.received_on AS received_on""")
+        return _match_complaint(rows, delivery, spoken)
+
     # ---------- one call that gathers everything the case needs ----------
 
     def investigate(self, code: str) -> dict:
@@ -255,6 +262,19 @@ class GraphClient:
         }
 
 
+def _match_complaint(rows: list[dict], delivery: str, spoken: str) -> str | None:
+    if delivery:
+        hit = [r for r in rows if (r.get("shipment") or "").upper() == delivery.upper()]
+        if hit:
+            return hit[0]["code"]
+    low = (spoken or "").lower()
+    hit = [r for r in rows if r.get("customer") and r["customer"].lower() in low]
+    if not hit:  # "Brennmoor" alone should still find "Brennmoor PET"
+        hit = [r for r in rows if r.get("customer") and r["customer"].lower().split()[0] in low.split()]
+    hit.sort(key=lambda r: str(r.get("received_on") or ""), reverse=True)
+    return hit[0]["code"] if hit else None
+
+
 class FixtureGraph:
     """Serves a saved investigate() result when TuringDB is not reachable."""
 
@@ -263,6 +283,14 @@ class FixtureGraph:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.dir = ROOT / "data" / "fixtures"
+
+    def find_complaint(self, delivery: str = "", spoken: str = "") -> str | None:
+        rows = []
+        for f in self.dir.glob("*.json"):
+            cp = json.loads(f.read_text()).get("complaint", {})
+            rows.append({"code": cp.get("code"), "customer": cp.get("customer"), "shipment": cp.get("shipment"),
+                         "received_on": cp.get("received_on")})
+        return _match_complaint(rows, delivery, spoken)
 
     def investigate(self, code: str) -> dict:
         path = self.dir / f"{code}.json"
