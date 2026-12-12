@@ -838,6 +838,34 @@
   .qa li { padding: 6px 9px; font-size: 13px; }
   .oc-claim b { font-size: 28px; }
   @media (max-width: 1100px) { #board { overflow: auto; display: block; } .bh { flex-wrap: wrap; padding-right: 0; padding-top: 44px; } .cols { display: grid; } .col .scroll { max-height: 520px; } .bstat { width: 100%; } }
+
+  /* ===== Case header v2: one-line title row, slim status strip; claim lives in Outcome ===== */
+  .bh2 { flex: none; display: flex; align-items: baseline; gap: 12px; min-width: 0; padding-right: 300px; height: 40px; }
+  .bh2 .bk { flex: none; font-size: 13px; font-weight: 600; color: #6B6B76; text-decoration: none; } .bh2 .bk:hover { color: var(--text); }
+  .bh2 .kick { flex: none; font: 600 13px/1 var(--font); color: var(--accent); }
+  .bh2 h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 22px/1.2 var(--display); letter-spacing: -.03em; }
+  #v-case .viewtog { top: 12px; right: 22px; }
+  .strip { flex: none; display: grid; grid-template-columns: auto minmax(280px, 1fr) auto; align-items: center; gap: 22px; margin-top: 10px;
+           padding: 10px 16px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+  .strip .sl { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .strip .sl i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(46, 107, 255, .14); }
+  .strip.wait .sl i { background: #F59E0B; box-shadow: 0 0 0 4px rgba(245, 158, 11, .18); animation: pulse 1.6s ease-in-out infinite; }
+  .strip.closed .sl i { background: #16A34A; box-shadow: 0 0 0 4px rgba(22, 163, 74, .14); }
+  .strip.live .sl i { animation: pulse 1.6s ease-in-out infinite; }
+  .strip .sl b { font: 650 14.5px/1 var(--display); letter-spacing: -.02em; }
+  .strip.wait .sl b { color: #8A4B00; } .strip.closed .sl b { color: #166534; }
+  .strip .sl time { font-size: 13px; color: #8A8A94; }
+  .strip ol { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .strip li { font-size: 11.5px; color: #A1A1AA; } .strip li i { display: block; height: 4px; border-radius: 999px; background: #E4E4E7; margin-bottom: 5px; }
+  .strip li.done { color: #52525B; } .strip li.done i { background: #3F3F46; }
+  .strip li.now { color: #1E40AF; font-weight: 600; } .strip li.now i { background: var(--accent); }
+  .strip li.wait { color: #8A4B00; font-weight: 600; } .strip li.wait i { background: #F59E0B; }
+  .strip .kps { display: flex; gap: 16px; white-space: nowrap; font-size: 13px; color: #6B6B76; }
+  .strip .kps b { color: var(--text); font-weight: 700; }
+  .callc .ch b { color: var(--text); }
+  .callc > summary { color: var(--text); }
+  .oc-h { margin: 16px 0 0; font: 650 13px/1 var(--font); color: #52525B; }
+  @media (max-width: 1300px) { .strip { grid-template-columns: auto 1fr; } .strip .kps { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
@@ -1936,7 +1964,8 @@ setInterval(refresh, 2000);
     if (cs.length) { cur = 2; label = `Talking to ${cs.length - ce.length || cs.length} part${(cs.length - ce.length || cs.length) === 1 ? "y" : "ies"}`; }
     if (sc) { cur = 3; label = "Scoring fault"; }
     if (ar && !ad) { cur = 4; st = "wait"; label = `Waiting for ${ar.approver}'s approval`; }
-    if (ad || done) { cur = 5; st = "closed"; label = done ? done.message : `Decision: ${ad.decision}`; }
+    if (ad || done) { cur = 5; st = "closed"; label = ad ? (ad.decision === "approve" ? "Claim approved" : ad.decision === "reject" ? "Claim rejected" : "Closed without a decision") : "Closed"; }
+    if (ar && !ad) label = "Waiting for approval";
     const t0 = started ? Date.parse(started.at) : Date.now(), t1 = done ? Date.parse(done.at) : Date.now();
     const sec = Math.max(0, Math.round((t1 - t0) / 1000)), el = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     const stageHtml = stages.map((x, i) => `<li class="${i < cur || st === "closed" ? "done" : i === cur ? (st === "wait" ? "wait" : "now") : ""}"><i></i>${x}</li>`).join("");
@@ -1945,7 +1974,7 @@ setInterval(refresh, 2000);
     const cleared = sus && sus.message ? (sus.message.match(/\d+/g) || []).reduce((a, n) => a + +n, 0) + sel.filter(x => x.decision === "cleared").length : sel.filter(x => x.decision === "cleared").length;
     const want = [/suspect/i, /customers/i, /countries/i, /invoiced/i];
     const kp = rad ? want.map(re => rad.stats.find(x => re.test(x.label))).filter(Boolean) : [];
-    const tiles = kp.map(x => `<div class="kpi"><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join("");
+    const tiles = kp.map(x => `<span class="kp"><b>${esc(x.value)}</b> ${esc(x.label)}</span>`).join("");
     // col 1
     const hitSid = new Set(sel.filter(x => x.decision === "contact").map(x => x.sid));
     const trace = hops.map((h, i) => `<li class="${i === hops.length - 1 || /raw/i.test(h.label) ? "hit" : ""}"><span class="l">${esc(h.label)}</span><span class="c" title="${esc(h.detail)}">${esc(i ? h.code : h.code)}</span><span class="n">${i === hops.length - 1 && sus ? "call" : ""}</span></li>`).join("");
@@ -1964,18 +1993,18 @@ setInterval(refresh, 2000);
     if (!sc) outcome = `<p class="empty2">${cs.length ? "The calls are running. The finding, fault shares and claim appear here when they end." : "The finding, fault shares and claim appear here once the calls end."}</p>`;
     else {
       const sh = [...sc.scores].sort((a, b) => b.share - a.share);
-      outcome = `${dec ? `<div class="oc-dec"><small>Finding</small>${esc(dec.finding)}</div>` : ""}
-        <div class="fb">${sh.map(x => `<div><div class="r1"><b>${esc(x.party_name)}</b><span>${Math.round(x.share * 100)}%</span><em>conf. ${Number(x.confidence).toFixed(2)}</em></div><div class="bar2"><i style="width:${Math.round(x.share * 100)}%"></i></div></div>`).join("")}</div>
-        ${cl ? `<div class="oc-claim"><small>Claim against ${esc(cl.claim.counterparty)}</small><b>${esc(eur(cl.claim.amount_eur))}</b><p>Reply by ${esc(cl.claim.deadline)}. ${esc(cl.claim.basis)}</p></div>` : ""}
+      outcome = `${cl ? `<div class="oc-claim" style="margin-top:0"><small>Claim against ${esc(cl.claim.counterparty)}</small><b>${esc(eur(cl.claim.amount_eur))}</b><p>Reply by ${esc(cl.claim.deadline)}. ${esc(cl.claim.basis)}</p></div>` : ""}
         ${ar ? (ad ? `<div class="oc-appr ${ad.decision === "approve" ? "done" : ad.decision === "reject" ? "rej" : ""}"><h4>${ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided"} by ${esc(ad.by)}</h4>${done ? `<p class="msg">${esc(done.message)}</p>` : ""}</div>`
           : `<div class="oc-appr"><h4>Needs ${esc(ar.approver)}'s approval</h4><ul>${ar.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
              <div class="acts"><button type="button" class="go" data-act="approve" data-board="1">Approve</button><button type="button" class="ghost" data-act="reject" data-board="1">Reject</button></div><p class="msg" id="b-msg">Nothing is sent until a person approves. You can also decide on the Tasks board or in Slack.</p></div>`) : ""}
+        ${dec ? `<div class="oc-dec" style="margin-top:14px"><small>Finding</small>${esc(dec.finding)}</div>` : ""}
+        <h5 class="oc-h">Fault shares</h5>
+        <div class="fb">${sh.filter(x => x.share > 0 || x.party_sid !== "unknown").map(x => `<div><div class="r1"><b>${esc(x.party_name)}</b><span>${Math.round(x.share * 100)}%</span><em>conf. ${Number(x.confidence).toFixed(2)}</em></div><div class="bar2"><i style="width:${Math.round(x.share * 100)}%"></i></div></div>`).join("")}</div>
         ${fu ? `<p class="oc-next">${fu.tasks.length} follow-up tasks opened · <a href="?view=tasks">Open Tasks →</a></p>` : ""}`;
     }
     const keep = [...board.querySelectorAll(".col .scroll")].map(x => x.scrollTop);
-    board.innerHTML = `<header class="bh"><div><p class="kick">${esc(first.code || "")}${cls ? " · " + esc(cls.label) : ""}</p><h2>${esc(first.detail || (started && started.message) || "")}</h2></div>
-      <div class="kpis">${tiles}</div>
-      <div class="bstat ${st}"><div class="stt"><b>${esc(label)}</b><time>${el}</time></div><ol>${stageHtml}</ol></div></header>
+    board.innerHTML = `<header class="bh2"><a class="bk" href="/">← Cases</a><span class="kick">${esc(first.code || "")}${cls ? " · " + esc(cls.label) : ""}</span><h2 title="${esc(first.detail || "")}">${esc(first.detail || (started && started.message) || "")}</h2></header>
+      <div class="strip ${st}"><div class="sl"><i></i><b>${esc(label)}</b><time>${el}</time></div><ol>${stageHtml}</ol><div class="kps">${tiles}</div></div>
       <div class="cols"><section class="col"><h3>Trace &amp; parties <small>${sus ? `${nCall} called · ${cleared} ruled out` : "from the records"}</small></h3><div class="scroll">
           <ol class="trace">${trace || '<li class="empty2">Tracing…</li>'}</ol>
           ${sel.length ? `<table class="ptab" style="margin-top:14px"><thead><tr><th>Party</th><th>Role</th><th>Likely</th><th>Decision</th></tr></thead><tbody>${parties}</tbody></table>${sus.message ? `<p class="pnote">${esc(sus.message)}</p>` : ""}` : '<p class="empty2">Ruling parties out…</p>'}</div></section>
