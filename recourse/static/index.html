@@ -638,6 +638,78 @@
   .turn .who .phone { color: #12A150; font-weight: 600; }
   .rail .convo { flex: none; height: clamp(300px, 46vh, 460px); max-height: none; display: flex; flex-direction: column; }
   .rail .convo #convo { flex: 1 1 auto; min-height: 0; overflow: auto; }
+
+  /* ===== Flow view (default on a case): numbered steps; Graph view one click away ===== */
+  .viewtog { position: absolute; top: 22px; right: 24px; z-index: 6; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #F1F1EF; }
+  .viewtog button { height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: #6B6B76; font-weight: 600; box-shadow: none; }
+  .viewtog button[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(11, 11, 15, .14); }
+  .viewtog button:hover { transform: none; box-shadow: none; }
+  #flow { position: absolute; left: 0; right: 0; bottom: 0; overflow: auto; padding: 8px 36px 48px; background: #fff; z-index: 4; }
+  #v-case.mode-flow svg#graph, #v-case.mode-flow .foot, #v-case.mode-flow .inspect, #v-case.mode-flow .hello { visibility: hidden; }
+  #v-case.mode-graph #flow { display: none; }
+  .fl { list-style: none; margin: 0; padding: 0; max-width: 860px; position: relative; }
+  .fl::before { content: ""; position: absolute; left: 17px; top: 22px; bottom: 22px; width: 2px; background: #EDEDEB; }
+  .fs { position: relative; padding: 0 0 10px 56px; }
+  .fs .dot { position: absolute; left: 0; top: 12px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+             font: 700 14px/1 var(--font); color: #A1A1AA; background: #fff; box-shadow: inset 0 0 0 2px #E4E4E7; }
+  .fs.done .dot { color: #fff; background: #18181B; box-shadow: none; }
+  .fs.now .dot { color: #fff; background: var(--accent); box-shadow: 0 0 0 6px rgba(46, 107, 255, .15); }
+  .fs.wait .dot { color: #fff; background: #F59E0B; box-shadow: 0 0 0 6px rgba(245, 158, 11, .18); }
+  .fs .card { border: 1px solid var(--line); border-radius: 16px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+  .fs.open .card { border-color: #D4D4D8; box-shadow: 0 10px 28px -18px rgba(11, 11, 15, .35); }
+  .fs.pending .card { background: #FAFAF9; }
+  .fs .hd { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; height: auto;
+            padding: 16px 18px; background: transparent; border: 0; border-radius: 16px; color: var(--text); text-align: left; cursor: pointer; box-shadow: none; white-space: normal; }
+  .fs .hd:hover { transform: none; box-shadow: none; background: #FAFAF9; }
+  .fs .ti { font: 650 16px/1.25 var(--display); letter-spacing: -.02em; }
+  .fs .one { display: block; margin-top: 4px; font: 400 14px/1.45 var(--font); color: #52525B; }
+  .fs.pending .ti, .fs.pending .one { color: #A1A1AA; }
+  .fs .chev { width: 8px; height: 8px; border-right: 2px solid #A1A1AA; border-bottom: 2px solid #A1A1AA; transform: rotate(45deg); margin-right: 4px; transition: transform .2s; }
+  .fs.open .chev { transform: rotate(225deg); }
+  .fs .pill { font: 600 12px/1 var(--font); padding: 6px 10px; border-radius: 999px; white-space: nowrap; color: #52525B; background: #F1F1EF; }
+  .fs.done .pill { color: #166534; background: #EAF7EE; }
+  .fs.now .pill { color: #1E40AF; background: #EEF3FF; }
+  .fs.wait .pill { color: #8A4B00; background: #FFF4E0; }
+  .fs .bd { display: none; padding: 2px 18px 18px; border-top: 1px solid var(--line); font-size: 14px; color: #3F3F46; }
+  .fs.open .bd { display: block; }
+  .bd h4 { margin: 16px 0 8px; font: 650 13px/1.2 var(--font); color: #18181B; }
+  .bd .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .bd .kv div { padding: 10px 12px; border-radius: 12px; background: #FAFAF9; border: 1px solid var(--line); }
+  .bd .kv b { display: block; font: 700 20px/1.1 var(--display); letter-spacing: -.03em; color: var(--text); }
+  .bd .kv span { font-size: 12px; color: #6B6B76; }
+  .bd .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+  .bd .chain span { padding: 6px 10px; border-radius: 10px; background: #FAFAF9; border: 1px solid var(--line); font-size: 13px; }
+  .bd .chain span small { display: block; color: #8A8A94; font-size: 11.5px; }
+  .bd .chain i { color: #A1A1AA; font-style: normal; }
+  .bd .party { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .bd .party:first-of-type { border-top: 0; }
+  .bd .party b { font-weight: 650; color: var(--text); }
+  .bd .party .why { grid-column: 1 / -1; font-size: 13px; color: #6B6B76; }
+  .bd .badge { font: 600 11.5px/1 var(--font); padding: 5px 9px; border-radius: 999px; white-space: nowrap; height: max-content; }
+  .bd .badge.contact { color: #1E40AF; background: #EEF3FF; } .bd .badge.contain { color: #6D28D9; background: #F3EEFF; }
+  .bd .badge.cleared { color: #52525B; background: #F1F1EF; } .bd .badge.ticket { color: #8A4B00; background: #FFF4E0; }
+  .bd .call { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .bd .call > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; background: #FAFAF9; }
+  .bd .call > summary::-webkit-details-marker { display: none; }
+  .bd .call > summary b { font-weight: 650; color: var(--text); }
+  .bd .call > summary small { grid-column: 1 / -1; color: #6B6B76; font-size: 12.5px; }
+  .bd .ans { padding: 10px 14px; display: grid; gap: 6px; }
+  .bd .ans div { font-size: 13.5px; } .bd .ans div b { color: var(--text); font-weight: 600; }
+  .bd .tx { padding: 4px 14px 14px; display: grid; gap: 6px; }
+  .bd .tx p { max-width: 85%; padding: 8px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.4; background: #F4F4F2; justify-self: start; }
+  .bd .tx p.agent { background: #EEF3FF; color: #1E3A8A; justify-self: end; }
+  .bd .score { padding: 10px 0; border-top: 1px solid var(--line); }
+  .bd .score:first-of-type { border-top: 0; }
+  .bd .score .row { display: flex; align-items: baseline; gap: 10px; }
+  .bd .score .row b { font-weight: 650; color: var(--text); } .bd .score .row span { margin-left: auto; font-weight: 650; color: var(--text); }
+  .bd .score .row em { font-style: normal; color: #8A8A94; font-size: 12.5px; min-width: 76px; text-align: right; }
+  .bd .score .bar { height: 6px; margin-top: 8px; border-radius: 999px; background: #F1F1EF; }
+  .bd .score .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  .bd .score p { margin-top: 6px; font-size: 13px; color: #6B6B76; }
+  .bd ul.li { margin-top: 10px; display: grid; gap: 6px; } .bd ul.li li { padding-left: 14px; position: relative; }
+  .bd ul.li li::before { content: ""; position: absolute; left: 0; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: #A1A1AA; }
+  .bd .tograph { margin-top: 14px; height: auto; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; box-shadow: none; }
+  .bd .tograph:hover { transform: none; box-shadow: none; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -1653,6 +1725,81 @@ async function refresh() {
 route();
 refresh();
 setInterval(refresh, 2000);
+</script>
+<script>
+/* Flow view: reads the same case event stream and shows the case as 8 numbered steps. Graph view stays available. */
+(() => {
+  const V = document.getElementById("v-case"), canvas = V && V.querySelector(".canvas"), head = V && V.querySelector(".head");
+  if (!V || !canvas) return;
+  const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const eur = n => "EUR " + Number(n || 0).toLocaleString("en-GB", {maximumFractionDigits: 0});
+  let mode = "flow"; try { mode = localStorage.getItem("recourse.view") || "flow"; } catch (e) {}
+  const tog = document.createElement("div"); tog.className = "viewtog"; tog.setAttribute("role", "group"); tog.setAttribute("aria-label", "Case view");
+  tog.innerHTML = '<button type="button" data-m="flow">Flow</button><button type="button" data-m="graph">Graph</button>';
+  const box = document.createElement("div"); box.id = "flow"; box.setAttribute("aria-live", "polite");
+  canvas.append(tog, box);
+  const setMode = m => { mode = m; V.classList.toggle("mode-flow", m === "flow"); V.classList.toggle("mode-graph", m === "graph");
+    tog.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); try { localStorage.setItem("recourse.view", m); } catch (e) {} place(); };
+  tog.addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b) setMode(b.dataset.m); });
+  const place = () => { box.style.top = ((head ? head.offsetTop + head.offsetHeight : 0) + 18) + "px"; };
+  addEventListener("resize", place);
+
+  let cid = null, es = null, ev = [], open = new Set(), touched = false, raf = 0;
+  const reset = id => { if (es) es.close(); es = null; ev = []; open = new Set(); touched = false; box.innerHTML = ""; cid = id;
+    if (!id) return; es = new EventSource(`/api/cases/${id}/events`); es.onmessage = m => { try { ev.push(JSON.parse(m.data)); } catch (e) { return; } sched(); }; };
+  const sched = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
+  setInterval(() => { const id = new URLSearchParams(location.search).get("case"); if (id !== cid && !V.hidden) reset(id); else if (V.hidden && cid) reset(null); place(); }, 400);
+
+  function steps() {
+    const k = n => ev.filter(e => e.kind === n), one = n => ev.find(e => e.kind === n);
+    const started = one("case_started"), cls = one("classified"), hops = k("trace_hop"), rad = one("radius"), sus = one("suspects");
+    const cs = k("call_started"), ce = k("call_ended"), turns = k("turn"), ans = k("answer"), sc = one("scores"), dec = one("decision_made");
+    const ar = one("approval_requested"), ad = one("approval_decided"), cl = one("claim_drafted"), no = one("notices_drafted"), fu = one("follow_ups"), wb = one("writeback"), done = one("case_closed");
+    const S = [];
+    S.push({t: "Complaint received", has: !!started, one: started ? `${cls ? cls.label + " · " : ""}${hops[0] ? hops[0].detail : started.message}` : "Waiting for a complaint",
+      body: () => `<p>${esc(started && started.message)}</p>${hops[0] ? `<h4>What the customer reported</h4><p>${esc(hops[0].detail)}</p>` : ""}`});
+    S.push({t: "Traced the product back through the records", has: hops.length > 1, one: hops.length > 1 ? (() => { const h = hops[hops.length - 1]; return `${hops.length} hops, from the customer's delivery back to ${h.label.toLowerCase()} ${h.code}`; })() : "Follows the delivery back to its source",
+      body: () => `<div class="chain">${hops.map((h, i) => `${i ? "<i>→</i>" : ""}<span>${esc(h.code)}<small>${esc(h.label)}</small></span>`).join("")}</div>`});
+    S.push({t: "Measured how far the problem spread", has: !!rad, one: rad ? rad.stats.slice(0, 4).map(s => `${s.value} ${s.label}`).join(" · ") : "Finds every lot, delivery and customer affected",
+      body: () => rad ? `<div class="kv">${rad.stats.map(s => `<div><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join("")}</div>` : ""});
+    const c = d => sus ? sus.suspects.filter(x => x.decision === d).length : 0;
+    S.push({t: "Ruled parties out from the records", has: !!sus, one: sus ? `${c("contact") + c("contain")} to call · ${c("cleared")} cleared by the records · ${c("ticket")} internal work item` : "Decides who needs a call and who the records already clear",
+      body: () => sus ? sus.suspects.map(x => `<div class="party"><b>${esc(x.name)} <span style="font-weight:400;color:#8A8A94">· ${esc(x.role)}</span></b><span class="badge ${esc(x.decision)}">${({contact: "Call: find the cause", contain: "Call: containment", cleared: "Cleared", ticket: "Internal task"})[x.decision] || esc(x.decision)}</span><span class="why">${esc(x.reason || "")}</span></div>`).join("") + (sus.message ? `<h4>Not called</h4><p>${esc(sus.message)}</p>` : "") : ""});
+    S.push({t: "Called the remaining parties in parallel", has: cs.length > 0, live: cs.length > ce.length, one: cs.length ? `${ce.length} of ${cs.length} calls finished · ${ans.length} answers recorded` : "Calls only who is left, all at the same time",
+      body: () => cs.map(x => { const end = ce.find(e => e.party === x.party), a = ans.filter(e => e.party === x.party), t = turns.filter(e => e.party === x.party);
+        return `<details class="call"${end ? "" : " open"}><summary><b>${esc(x.party_name)}</b><span class="badge ${end ? "cleared" : "contact"}">${end ? "Call finished" : "On the call"}</span><small>${esc(x.reason || "")}</small></summary>
+          ${a.length ? `<div class="ans">${a.map(e => `<div><b>${esc(e.question_id)}:</b> ${esc(e.answer)}</div>`).join("")}</div>` : ""}
+          <div class="tx">${t.map(e => `<p class="${e.speaker === "agent" ? "agent" : ""}">${esc(e.text)}</p>`).join("")}</div></details>`; }).join("")});
+    S.push({t: "Scored who is at fault", has: !!sc, one: sc ? (() => { const top = [...sc.scores].filter(x => x.party_sid !== "unknown").sort((a, b) => b.share - a.share)[0]; return top ? `${top.party_name}: ${Math.round(top.share * 100)}% at fault, confidence ${top.confidence.toFixed(2)}` : "Scored"; })() : "Each party gets a share of fault and a confidence, with evidence",
+      body: () => sc ? sc.scores.map(x => `<div class="score"><div class="row"><b>${esc(x.party_name)}</b><span>${Math.round(x.share * 100)}%</span><em>conf. ${Number(x.confidence).toFixed(2)}</em></div><div class="bar"><i style="width:${Math.round(x.share * 100)}%"></i></div>${x.rationale ? `<p>${esc(x.rationale)}</p>` : ""}</div>`).join("") + (dec ? `<h4>Decision</h4><p>${esc(dec.finding)}</p>` : "") : ""});
+    S.push({t: "Asked a person to approve", has: !!ar, wait: !!ar && !ad, one: ar ? (ad ? `${ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided (" + ad.decision + ")"} by ${ad.by}` : `Waiting for ${ar.approver}. Approve or reject on the right, on the Tasks board or in Slack`) : "Nothing leaves without a person's approval",
+      body: () => ar ? `<ul class="li">${ar.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""});
+    S.push({t: "Drafted the claim and recorded everything", has: !!(cl || done), one: done ? done.message : cl ? `${eur(cl.claim.amount_eur)} against ${cl.claim.counterparty}, reply by ${cl.claim.deadline}` : "Claim, customer notices, follow-ups and the audit trail",
+      body: () => `${cl ? `<div class="kv"><div><b>${esc(eur(cl.claim.amount_eur))}</b><span>against ${esc(cl.claim.counterparty)}</span></div><div><b>${esc(cl.claim.deadline)}</b><span>reply by</span></div>${no ? `<div><b>${no.notices.length}</b><span>customer notices drafted</span></div>` : ""}${fu ? `<div><b>${fu.tasks.length}</b><span>follow-up tasks</span></div>` : ""}</div><h4>Basis</h4><p>${esc(cl.claim.basis)}</p>` : ""}
+        ${fu ? `<h4>Follow-ups</h4><ul class="li">${fu.tasks.map(x => `<li>${esc(x.title)} <span style="color:#8A8A94">· ${esc(x.owner)}, by ${esc(x.due)}</span></li>`).join("")}</ul>` : ""}${wb ? `<h4>Audit trail</h4><p>${esc(wb.message)}</p>` : ""}`});
+    let last = -1; S.forEach((x, i) => { if (x.has) last = i; });
+    const closed = !!done;
+    const waiting = S.some(x => x.has && x.wait);
+    S.forEach((x, i) => { x.state = !x.has ? "pending" : x.wait ? "wait" : (x.live || (i === last && !closed && !waiting)) ? "now" : "done"; });
+    if (waiting && S[7].has && !closed) { S[7].state = "pending"; S[7].one = "Drafted, on hold until approved: " + S[7].one; }
+    return S;
+  }
+  function render() {
+    if (!cid) return;
+    const S = steps();
+    if (!touched) { open = new Set(S.map((x, i) => (x.state === "now" || x.state === "wait") ? i : -1).filter(i => i >= 0)); }
+    const label = {done: "Done", now: "In progress", wait: "Needs you", pending: "Not started"};
+    box.innerHTML = `<ol class="fl">${S.map((x, i) => `<li class="fs ${x.state}${open.has(i) ? " open" : ""}" data-i="${i}"><span class="dot">${i + 1}</span><div class="card">
+      <button type="button" class="hd" aria-expanded="${open.has(i)}"><span><span class="ti">${esc(x.t)}</span><span class="one">${esc(x.one)}</span></span><span class="pill">${label[x.state]}</span><span class="chev" aria-hidden="true"></span></button>
+      <div class="bd">${x.has ? x.body() : ""}${x.has && (i === 1 || i === 3) ? '<button type="button" class="tograph">See this in the graph →</button>' : ""}</div></div></li>`).join("")}</ol>`;
+  }
+  box.addEventListener("click", e => {
+    if (e.target.closest(".tograph")) { setMode("graph"); return; }
+    const hd = e.target.closest(".hd"); if (!hd) return;
+    const i = +hd.closest(".fs").dataset.i; touched = true; open.has(i) ? open.delete(i) : open.add(i); render();
+  });
+  setMode(mode);
+})();
 </script>
 <script>
 /* Cursor-reactive matrix: eased pointer position as CSS variables (styling only; no app logic). */
