@@ -866,6 +866,23 @@
   .callc > summary { color: var(--text); }
   .oc-h { margin: 16px 0 0; font: 650 13px/1 var(--font); color: #52525B; }
   @media (max-width: 1300px) { .strip { grid-template-columns: auto 1fr; } .strip .kps { grid-column: 1 / -1; } }
+
+  /* ===== Recovery summary: say what the product does, in money ===== */
+  #cases-lede { display: none; }
+  .page .wrap::before { height: 232px; }
+  .rec { display: flex; align-items: flex-end; gap: 34px; padding: 10px 36px 0; color: #fff; }
+  .rec .hero b { display: block; font: 700 44px/1 var(--display); letter-spacing: -.05em; }
+  .rec .hero span { display: block; margin-top: 6px; font-size: 13.5px; color: rgba(255, 255, 255, .85); max-width: 32ch; line-height: 1.35; }
+  .rec .m2 b { display: block; font: 700 22px/1 var(--display); letter-spacing: -.03em; }
+  .rec .m2 span { display: block; margin-top: 5px; font-size: 12.5px; color: rgba(255, 255, 255, .78); max-width: 20ch; line-height: 1.3; }
+  .rec .sep { width: 1px; align-self: stretch; background: rgba(255, 255, 255, .25); }
+  .page .ph { padding-top: 20px; font-size: 40px; }
+  #cases { margin-top: 30px; }
+  .st.ok { color: #166534; background: #EAF7EE; box-shadow: inset 0 0 0 1px #CDEBD6; } .st.ok::before { background: #16A34A; }
+  .st.hold { color: #8A4B00; background: #FFF4E0; box-shadow: inset 0 0 0 1px #F7DDAE; } .st.hold::before { background: #F59E0B; }
+  .rows .num small { display: block; font: 500 12px/1.3 var(--font); color: #8A8A94; letter-spacing: 0; }
+  @media (max-width: 900px) { .rec { flex-wrap: wrap; gap: 16px; } .rec .sep { display: none; } }
+  .page .wrap::before { height: 252px; } .rec { padding-top: 22px; } #cases { margin-top: 34px; }
 </style>
 </head>
 <body>
@@ -2034,6 +2051,33 @@ setInterval(refresh, 2000);
     const i = +hd.closest(".fs").dataset.i; touched = true; open.has(i) ? open.delete(i) : open.add(i); render();
   });
   setMode(mode);
+})();
+</script>
+<script>
+/* Recovery summary on the Cases page + clearer claim column and status colours (reads /api/cases; display only). */
+(() => {
+  const wrap = document.querySelector("#v-cases .wrap"), lede = document.getElementById("cases-lede"); if (!wrap || !lede) return;
+  const box = document.createElement("div"); box.className = "rec"; lede.after(box);
+  const eur = n => n >= 1e6 ? "€" + (n / 1e6).toFixed(2).replace(/\.00$/, "") + "m" : "€" + Math.round(n).toLocaleString("en-GB");
+  async function load() {
+    let cs; try { cs = await (await fetch("/api/cases")).json(); } catch (e) { return; }
+    const claims = cs.filter(c => c.claim), filed = claims.filter(c => /approved|filed/i.test(c.claim.status || "")),
+          waiting = cs.filter(c => c.approval && !c.decision && c.claim), hold = claims.filter(c => /hold/i.test(c.claim.status || ""));
+    const inhouse = cs.filter(c => !c.claim && c.lead && /^Norvane/i.test(c.lead.party_name || "")).length;
+    const ruled = cs.reduce((a, c) => a + (c.cleared || 0), 0), sum = a => a.reduce((t, c) => t + (c.claim.amount_eur || 0), 0);
+    box.innerHTML = `<div class="hero"><b>${eur(sum(filed))}</b><span>recovered: claims filed against the suppliers and carriers that caused the problem</span></div>
+      <div class="sep"></div><div class="m2"><b>${eur(sum(waiting))}</b><span>waiting for your approval</span></div>
+      <div class="m2"><b>${eur(sum(hold))}</b><span>on hold: nobody approved in time</span></div>
+      <div class="sep"></div><div class="m2"><b>${cs.length}</b><span>complaints investigated</span></div>
+      <div class="m2"><b>${inhouse}</b><span>caused in-house, so no claim</span></div>
+      <div class="m2"><b>${ruled.toLocaleString("en-GB")}</b><span>parties ruled out without a call</span></div>`;
+  }
+  load(); setInterval(load, 4000);
+  const tidy = () => {
+    const h = document.querySelector("#cases .rows .r.h"); if (h) [...h.children].forEach(c => { if (c.textContent.trim() === "Claim") c.textContent = "Recovery claim"; });
+    document.querySelectorAll("#cases .st").forEach(e => { const t = e.textContent; e.classList.toggle("ok", /filed|approved/i.test(t)); e.classList.toggle("hold", /on hold/i.test(t)); });
+  };
+  new MutationObserver(tidy).observe(document.getElementById("cases") || document.body, {childList: true, subtree: true}); tidy();
 })();
 </script>
 <script>
