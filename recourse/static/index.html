@@ -211,6 +211,10 @@
   .turn .who { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
   .turn.agent > span:last-child { color: var(--muted); }
   .turn.party .who { color: var(--text); }
+  .turn .who time { float: right; color: var(--muted); font-size: 11px; }
+  .turn .who .phone { color: var(--accent); margin-left: 6px; }
+  .turn.sys { padding: 4px 0; font-size: 12px; color: var(--muted); }
+  .turn.sys .who { display: inline; margin: 0 6px 0 0; color: var(--muted); }
   .fault li { padding: 6px 0; cursor: pointer; }
   .fault .none { cursor: default; font-size: 12px; color: var(--muted); padding-top: 10px; }
   .fault .row { display: flex; align-items: baseline; gap: 10px; font-size: 13px; }
@@ -338,7 +342,7 @@
       <ul id="sum-lines"></ul>
     </section>
     <section class="block convo" id="b-convo" hidden>
-      <p class="label"><span>Conversation</span><span id="convo-count"></span></p>
+      <p class="label"><span>Call log</span><span id="convo-count"></span></p>
       <ol id="convo"></ol>
     </section>
     <section class="block fault" id="b-fault" hidden>
@@ -582,7 +586,9 @@ function counts() {
 
 // ================= inspector: the evidence behind any node =================
 
+let inspected = null;
 function closeInspect() {
+  inspected = null;
   $("inspect").hidden = true;
   document.querySelectorAll(".n.sel").forEach(e => e.classList.remove("sel"));
 }
@@ -596,6 +602,7 @@ function inspect(id) {
   const n = G.nodes.get(id);
   if (!n || !S) return;
   closeInspect();
+  inspected = id;
   n.g.classList.add("sel");
   let html = "";
   if (n.kind === "hop" && !n.suspect) {
@@ -604,13 +611,17 @@ function inspect(id) {
   } else if (n.kind === "party" || n.suspect) {
     const s = n.suspect || n.data, f = S.scores.find(x => x.party_sid === s.sid);
     const answers = S.answers[s.sid] || [];
+    const live = LIVE.has(S.channels[s.sid]);
+    const callLog = (S.log[s.sid] || []).length ? `<details open><summary>Call log${live ? ", live phone call" : ""}</summary><ul>${S.log[s.sid].map(l =>
+      `<li><span class="id">${esc(hms(l.at))}${l.who ? " · " + esc(l.who) : ""}</span><span>${esc(l.text)}</span></li>`).join("")}</ul></details>` : "";
     html = `<p class="k">${esc(s.role)} · ${esc(DECISION[s.decision] || s.decision)}</p><h3>${esc(s.name)}</h3>
-      <p>${esc(s.reason)}</p>
+      <p>${esc(s.reason)}</p>${live ? callLog : ""}
       <dl class="kv"><dt>From the graph</dt><dd>${pct(s.prior)}</dd>
         ${f ? `<dt>Fault share</dt><dd>${pct(f.share)}</dd><dt>Confidence</dt><dd>${f.confidence.toFixed(2)}</dd>` : ""}</dl>
       ${f ? `<p>${esc(f.rationale)}</p>${evidenceList(f.evidence_ids)}` : evidenceList((s.evidence || []).map(e => e.id))}
       ${answers.length ? `<details><summary>${plural(answers.length, "answer", "answers")} on the call</summary><ul>${answers.map(a =>
         `<li><span class="id">${esc(String(a.q).replace(/_/g, " "))}</span><span>${esc(a.a)}</span></li>`).join("")}</ul></details>` : ""}
+      ${live ? "" : callLog}
       ${n.kind === "hop" && n.data.sid ? `<p class="m">TuringDB record ${esc(n.data.sid)}</p>` : ""}`;
   } else if (n.kind === "answer") {
     html = `<p class="k">Answer · ${esc(n.data.party_name)}</p><h3>${esc(String(n.data.question_id).replace(/_/g, " "))}</h3><p>${esc(n.data.answer)}</p>`;
@@ -637,7 +648,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeInspect
 // ================= case state =================
 
 function fresh() {
-  return {evidence: {}, hops: [], suspects: [], party: {}, customers: null, active: new Set(), answers: {}, turns: 0,
+  return {evidence: {}, hops: [], suspects: [], party: {}, customers: null, active: new Set(), answers: {}, turns: 0, channels: {}, log: {},
           start: null, end: null, scores: [], claim: null, writeback: "", code: null};
 }
 
@@ -854,10 +865,28 @@ function suspects(ev) {
 const partyNode = sid => S.party[sid] || "party:" + sid;
 function partyId(ev) { return partyNode(ev.party); }
 
+const LIVE = new Set(["twilio", "polyai_phone", "polyai_voice"]);
+const hms = at => new Date(at).toLocaleTimeString("en-GB");
+
+// Every line of every call, as it happens, so whoever watches the dashboard can follow a live phone call.
+function logLine(ev, who, text, cls) {
+  (S.log[ev.party] ||= []).push({at: ev.at, who, text, cls});
+  const phone = LIVE.has(S.channels[ev.party]) ? `<span class="phone">● Phone</span>` : "";
+  $("convo").insertAdjacentHTML("beforeend", cls === "sys"
+    ? `<li class="turn sys"><span class="who">${esc(hms(ev.at))} · ${esc(ev.party_name || "")}</span>${esc(text)}</li>`
+    : `<li class="turn ${cls}"><span class="who">${esc(who)}${phone}<time>${esc(hms(ev.at))}</time></span><span>${esc(text)}</span></li>`);
+  $("b-convo").hidden = false;
+  if (inspected && inspected === partyNode(ev.party)) {
+    // Redraw with the new line but keep the reader's place, following the newest line if they were at the end.
+    const box = $("inspect"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40, top = box.scrollTop;
+    inspect(inspected);
+    box.scrollTop = atEnd ? 1e9 : top;
+  }
+}
+
 function turn(ev) {
   S.turns++;
-  const who = ev.speaker === "agent" ? `Agent → ${ev.party_name}` : ev.party_name;
-  $("convo").insertAdjacentHTML("beforeend", `<li class="turn ${ev.speaker === "agent" ? "agent" : "party"}"><span class="who">${esc(who)}</span><span>${esc(ev.text)}</span></li>`);
+  logLine(ev, ev.speaker === "agent" ? `Agent → ${ev.party_name}` : ev.party_name, ev.text, ev.speaker === "agent" ? "agent" : "party");
   $("convo-count").textContent = plural(S.turns, "line", "lines");
   if (Date.now() - Date.parse(ev.at) < 5000) {
     ev.speaker === "agent" ? spark("agent", partyId(ev)) : spark(partyId(ev), "agent");
@@ -941,6 +970,8 @@ function apply(ev) {
     case "call_started": {
       stage(2);
       S.active.add(ev.party);
+      S.channels[ev.party] = ev.channel;
+      if (LIVE.has(ev.channel)) logLine(ev, "", `Live phone call: ${ev.questions?.length || 0} questions to ask`, "sys");
       const p = G.nodes.get(partyId(ev));
       if (p) node(p.id, {cls: `${p.cls} live`});
       edge("agent", partyId(ev), "call");
@@ -949,18 +980,23 @@ function apply(ev) {
       break;
     }
     case "turn": turn(ev); break;
-    case "answer": answer(ev); break;
+    case "answer":
+      answer(ev);
+      if (LIVE.has(S.channels[ev.party])) logLine(ev, "", `Answer recorded: ${String(ev.question_id).replace(/_/g, " ")}`, "sys");
+      break;
     case "call_ended": {
       S.active.delete(ev.party);
       (ev.evidence || []).forEach(e => S.evidence[e.id] = e);
       const p = G.nodes.get(partyId(ev));
       if (p) node(p.id, {cls: (p.cls || "").replace(/\s*live/g, "")});
       edge("agent", partyId(ev), "called");
+      if (LIVE.has(S.channels[ev.party])) logLine(ev, "", `Call ended. ${ev.summary || ""}`, "sys");
       now(S.active.size ? `Talking to ${plural(S.active.size, "party", "parties")}` : "Scoring fault");
       break;
     }
-    case "call_live": case "call_dialling": case "call_connected": case "channel_warning": case "channel_fallback":
-      note(`${ev.party_name ? ev.party_name + ": " : ""}${ev.message || ""}`);
+    case "call_live": case "call_dialling": case "call_connected": case "call_status": case "channel_warning": case "channel_fallback":
+      if (ev.kind === "channel_fallback") S.channels[ev.party] = "simulated";
+      logLine(ev, "", ev.message || ev.status || ev.kind.replace("_", " "), "sys");
       break;
     case "no_calls": stage(3); now("Scoring fault"); break;
     case "scores": stage(3); now("Scoring fault"); scores(ev); break;

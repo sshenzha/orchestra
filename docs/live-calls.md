@@ -34,6 +34,24 @@ uv run --no-project --with httpx --with pyyaml python scripts/parallel_case.py h
 
 Each call is capped by Twilio at `TWILIO_TIME_LIMIT_S` (default 90 s). Answer within ~15 s or voicemail takes it.
 
+## From the dashboard (the demo)
+
+With `RECOURSE_TWILIO=1`, starting CP-2602 on the dashboard rings Halvard Olefins (`SUPPLIER_PHONE`) and Ferrovia
+Chem Rail (`HAULIER_PHONE`) for real, through the bridge, while the two customer calls stay simulated
+(`recourse/channels/twilio.py`). What happens:
+
+- Every line of the call shows in the case's **Call log** as it is said, marked "Phone", with the ringing, pick-up and
+  identity check. Clicking the party on the graph shows its whole call log.
+- Only answers from a verified person reach the fault score. A "yes" from the supplier puts Halvard at 90% and opens
+  the approval task; a "no" sends it to a person at low confidence.
+- Each call is also written line by line to `data/call_logs/<case>-<party>.jsonl` (gitignored, numbers masked).
+- Nobody picks up, Twilio refuses, or the bridge is down: that party falls back to scripted answers and the timeline
+  says so. The demo never stalls.
+
+Run the bridge and the tunnel as above, set `TWILIO_PUBLIC_URL` to the tunnel, then restart the dashboard server.
+To rehearse without ringing anyone, run `uv run uvicorn scripts.fake_twilio:app --port 8010` instead of the bridge
+and point `TWILIO_API_BASE` at it (see the top of `scripts/fake_twilio.py`).
+
 ## Dashboard: show the call live on the case details page
 
 `GET http://localhost:8010/events` is a Server-Sent Events stream (CORS open). Each message is one JSON object:

@@ -180,7 +180,7 @@ recourse/
   narrowing.py      kind of complaint; failed-vs-good comparison; who to call, who is cleared, and why
   goals.py          questions by role and kind of complaint (fixed ids so answers can be scored)
   parties.py        contract terms, personas (parties.yaml or built from graph facts), phone and voice routing
-  channels/         base.py, simulated.py, polyai_realtime.py, polyai_voice.py, polyai_phone.py
+  channels/         base.py, simulated.py, polyai_realtime.py, polyai_voice.py, polyai_phone.py, twilio.py (real calls via the bridge)
   scoring.py        fault shares, confidence, evidence ids
   claims.py         claim and customer notices
   writeback.py      Agent, AgentAction, WorkItem writes
@@ -190,7 +190,7 @@ recourse/
 data/parties.yaml   contract terms by role, hand-written personas for the CP-2602 parties
 data/fixtures/      saved investigations and complaints.json, for the offline fallback
 polyai/README.md    Agent Studio setup for the live demo: inbound customer line, outbound caller to judges
-scripts/            run_case.py, check_polyai.py, snapshot_fixture.py, fake_polyai.py
+scripts/            run_case.py, check_polyai.py, snapshot_fixture.py, fake_polyai.py, twilio_bridge.py, fake_twilio.py
 tests/              offline tests on the fixtures (uv run pytest)
 docs/               demo-roles.md has the judges' role cards
 ```

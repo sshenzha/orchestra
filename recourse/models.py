@@ -37,7 +37,7 @@ class Party:
     sid: str
     role: str
     name: str
-    channel: str = "simulated"  # simulated | polyai_voice | polyai_phone
+    channel: str = "simulated"  # simulated | polyai_voice | polyai_phone | twilio
     phone: str | None = None
     persona: str = ""
     scripted_answers: dict[str, str] = field(default_factory=dict)

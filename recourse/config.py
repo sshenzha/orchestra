@@ -81,6 +81,15 @@ class Settings:
     writeback: bool = True
     # Where people open the dashboard; Slack links to it.
     public_url: str = "http://localhost:8000"
+    # Real calls through Twilio and scripts/twilio_bridge.py (docs/live-calls.md). party sid -> number.
+    twilio_phones: dict[str, str] = field(default_factory=dict)
+    twilio_sid: str | None = None
+    twilio_token: str | None = None
+    twilio_from: str | None = None
+    twilio_public_url: str | None = None  # the tunnel Twilio reaches the bridge through
+    twilio_bridge_url: str = "http://127.0.0.1:8010"
+    twilio_api_base: str = "https://api.twilio.com"
+    twilio_time_limit_s: float = 90.0
 
     @property
     def has_claude(self) -> bool:
@@ -89,6 +98,10 @@ class Settings:
     @property
     def has_phone(self) -> bool:
         return bool((self.poly_agent_id and self.poly_agents_api_key) or self.poly_outbound_token or self.phone_dry_run)
+
+    @property
+    def has_twilio(self) -> bool:
+        return bool(self.twilio_phones and self.twilio_sid and self.twilio_token and self.twilio_from and self.twilio_public_url)
 
     @property
     def has_poly(self) -> bool:
@@ -136,4 +149,20 @@ def get_settings() -> Settings:
         webhook_key=_env("RECOURSE_WEBHOOK_KEY"),
         writeback=_env("RECOURSE_WRITEBACK", default="1") not in ("0", "false", "no", ""),
         public_url=_env("RECOURSE_PUBLIC_URL", default="http://localhost:8000").rstrip("/"),
+        twilio_phones=_twilio_phones(),
+        twilio_sid=_env("TWILIO_ACCOUNT_SID"),
+        twilio_token=_env("TWILIO_AUTH_TOKEN"),
+        twilio_from=_env("TWILIO_FROM_NUMBER"),
+        twilio_public_url=(_env("TWILIO_PUBLIC_URL") or "").rstrip("/") or None,
+        twilio_bridge_url=_env("TWILIO_BRIDGE_URL", default="http://127.0.0.1:8010").rstrip("/"),
+        twilio_api_base=_env("TWILIO_API_BASE", default="https://api.twilio.com").rstrip("/"),
+        twilio_time_limit_s=float(_env("TWILIO_TIME_LIMIT_S", default="90")),
     )
+
+
+def _twilio_phones() -> dict[str, str]:
+    """RECOURSE_TWILIO=1 puts CP-2602's supplier and haulier on real phones; the bridge's questions are written for them."""
+    if _env("RECOURSE_TWILIO", default="0") in ("0", "false", "no", ""):
+        return {}
+    numbers = {"supplier:halvard": _env("SUPPLIER_PHONE"), "carrier:2": _env("HAULIER_PHONE")}
+    return {sid: n.replace(" ", "") for sid, n in numbers.items() if n}

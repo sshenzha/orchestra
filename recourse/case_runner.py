@@ -14,6 +14,7 @@ from .channels.base import PartyChannel
 from .channels.polyai_phone import PolyPhoneChannel
 from .channels.polyai_voice import PolyVoiceChannel
 from .channels.simulated import SimulatedChannel
+from .channels.twilio import TwilioChannel
 from .claims import draft_claim, draft_notices
 from .config import Settings
 from .events import CaseEvents
@@ -94,6 +95,8 @@ class CaseRunner:
             return PolyVoiceChannel(self.settings)
         if party.channel == "polyai_phone":
             return PolyPhoneChannel(self.settings, self.calls, case.id)
+        if party.channel == "twilio":
+            return TwilioChannel(self.settings, case.id)
         return SimulatedChannel(self.settings, self.llm)
 
     async def _contact(self, case: Case, party: Party, goal: CallGoal) -> PartyResponse:

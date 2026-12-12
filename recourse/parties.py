@@ -68,3 +68,7 @@ def route(parties: list[Party], settings: Settings) -> None:
         if pick(voice, p) is not None:
             p.channel = "polyai_voice"
             break
+    if settings.has_twilio:
+        for p in parties:
+            if p.sid in settings.twilio_phones:
+                p.phone, p.channel = settings.twilio_phones[p.sid], "twilio"
