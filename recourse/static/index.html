@@ -942,6 +942,10 @@
   .trace li.hit::before { background: #16A34A; color: #fff; }
   .trace li.empty2::before { content: none; }
   .trace .n .dec.src { color: #B42318; background: #FEF3F2; box-shadow: inset 0 0 0 1px #FECDCA; }
+
+  .rec-note { margin: 0; padding: 8px 36px 0; font-size: 11.5px; color: rgba(255,255,255,.7); position: relative; }
+  #v-cases .wrap::before { height: 262px; }
+  .ibox.sv { background: #F1FAF4; border-color: #CDEBD6; } .ibox.sv > b { color: #166534; }
 </style>
 </head>
 <body>
@@ -2080,6 +2084,7 @@ setInterval(refresh, 2000);
         ${ar ? (ad ? `<div class="oc-appr ${ad.decision === "approve" ? "done" : ad.decision === "reject" ? "rej" : ""}"><h4>${ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided in time"}${ad.decision === "timeout" ? "" : ` by ${esc(/dashboard/i.test(ad.by) ? (ar.approver + " · on the dashboard") : ad.by)}`}</h4>${done ? `<p class="msg">${esc(done.message)}</p>` : ""}</div>`
           : `<div class="oc-appr"><h4>Needs ${esc(ar.approver)}'s approval</h4><ul>${ar.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>
              <div class="acts"><button type="button" class="go" data-act="approve" data-board="1">Approve</button><button type="button" class="ghost" data-act="reject" data-board="1">Reject</button></div><p class="msg" id="b-msg">Nothing is sent until a person approves. You can also decide on the Tasks board or in Slack.</p></div>`) : ""}
+        ${sus ? `<div class="ibox sv" style="margin-top:14px"><b>Saved on this case</b><p><strong>${Math.round((cleared + cs.length) * 45 / 60)} staff hours</strong> (about <strong>€${(Math.round((cleared + cs.length) * 45 / 60) * 60).toLocaleString("en-GB")}</strong>): ${cleared} parties ruled out from the records, ${cs.length} called by the agent in parallel. Time so far: <strong>${el}</strong>.</p></div>` : ""}
         ${dec ? `<div class="oc-dec" style="margin-top:14px"><small>Finding</small>${esc(dec.finding)}</div>` : ""}
         <h5 class="oc-h">Fault shares</h5>
         <div class="fb">${sh.filter(x => x.share > 0 || x.party_sid !== "unknown").map(x => `<div><div class="r1"><b>${esc(x.party_name)}</b><span>${Math.round(x.share * 100)}%</span><em>conf. ${Number(x.confidence).toFixed(2)}</em></div><div class="bar2"><i style="width:${Math.round(x.share * 100)}%"></i></div></div>`).join("")}</div>
@@ -2128,6 +2133,7 @@ setInterval(refresh, 2000);
 (() => {
   const wrap = document.querySelector("#v-cases .wrap"), lede = document.getElementById("cases-lede"); if (!wrap || !lede) return;
   const box = document.createElement("div"); box.className = "rec"; lede.after(box);
+  const note = document.createElement("p"); note.className = "rec-note"; box.after(note);
   const eur = n => n >= 1e6 ? "€" + (n / 1e6).toFixed(1) + "m" : "€" + Math.round(n).toLocaleString("en-GB");
   async function load() {
     let cs; try { cs = await (await fetch("/api/cases")).json(); } catch (e) { return; }
@@ -2135,12 +2141,18 @@ setInterval(refresh, 2000);
           waiting = cs.filter(c => c.approval && !c.decision && c.claim), hold = claims.filter(c => /hold/i.test(c.claim.status || ""));
     const inhouse = cs.filter(c => !c.claim && c.lead && /^Norvane/i.test(c.lead.party_name || "")).length;
     const ruled = cs.reduce((a, c) => a + (c.cleared || 0), 0), sum = a => a.reduce((t, c) => t + (c.claim.amount_eur || 0), 0);
-    box.innerHTML = `<div class="m2 hero"><b>${eur(sum(filed))}</b><span>Claimed back from the supplier or carrier at fault · ${filed.length} claim${filed.length === 1 ? "" : "s"} filed</span></div>
-      <div class="m2"><b>${eur(sum(waiting))}</b><span>Waiting for a person to approve</span></div>
-      <div class="m2"><b>${eur(sum(hold))}</b><span>Not approved in time, on hold</span></div>
-      <div class="m2"><b>${cs.length}</b><span>Complaints investigated</span></div>
-      <div class="m2"><b>${inhouse}</b><span>Caused in-house, no claim</span></div>
-      <div class="m2"><b>${ruled.toLocaleString("en-GB")}</b><span>Parties ruled out without a call</span></div>`;
+    const MIN_PER_PARTY = 45, RATE = 60;   /* by hand: ~45 min of staff time per party chased, at EUR 60/h */
+    const parties = cs.reduce((t, c) => t + (c.cleared || 0) + (c.calls || 0), 0), hours = Math.round(parties * MIN_PER_PARTY / 60);
+    const mins = cs.filter(c => c.decision && c.decision.at && c.started_at && c.decision.decision !== "timeout")
+                   .map(c => (new Date(c.decision.at) - new Date(c.started_at)) / 60000).filter(m => m > 0);
+    const avg = mins.length ? mins.reduce((x, y) => x + y, 0) / mins.length : null;
+    box.innerHTML = `<div class="m2 hero"><b>${eur(sum(filed))}</b><span>Recovered · claimed back from the party at fault</span></div>
+      <div class="m2"><b>${eur(hours * RATE)}</b><span>Staff cost saved · ${hours.toLocaleString("en-GB")} hours of chasing</span></div>
+      <div class="m2"><b>${ruled.toLocaleString("en-GB")}</b><span>Parties ruled out from the records, no call</span></div>
+      <div class="m2"><b>${avg == null ? "–" : avg < 1 ? "<1 min" : Math.round(avg) + " min"}</b><span>Complaint to decision · usually weeks by hand</span></div>
+      <div class="m2"><b>${eur(sum(waiting))}</b><span>Waiting for your approval</span></div>
+      <div class="m2"><b>${cs.length}</b><span>Complaints investigated</span></div>`;
+    note.textContent = `Savings assume ${MIN_PER_PARTY} min of staff time per party chased by hand at €${RATE}/h. Freight damage claims take about 65 days to settle by hand (Infios).`;
   }
   load(); setInterval(load, 4000);
   const tidy = () => {
