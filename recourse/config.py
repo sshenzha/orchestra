@@ -79,6 +79,8 @@ class Settings:
     webhook_key: str | None = None
     # Each TuringDB change adds tens of MB on disk and hundreds slow the graph down, so sweeps and rehearsals can turn it off.
     writeback: bool = True
+    # Where people open the dashboard; Slack links to it.
+    public_url: str = "http://localhost:8000"
 
     @property
     def has_claude(self) -> bool:
@@ -133,4 +135,5 @@ def get_settings() -> Settings:
         phone_dry_run=_env("RECOURSE_PHONE_DRY_RUN", default="0") not in ("0", "false", "no", ""),
         webhook_key=_env("RECOURSE_WEBHOOK_KEY"),
         writeback=_env("RECOURSE_WRITEBACK", default="1") not in ("0", "false", "no", ""),
+        public_url=_env("RECOURSE_PUBLIC_URL", default="http://localhost:8000").rstrip("/"),
     )

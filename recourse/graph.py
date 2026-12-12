@@ -14,6 +14,7 @@ Notes for TuringDB 3.1 (checked against petrochem_ops):
 from __future__ import annotations
 
 import json
+import re
 import statistics
 import threading
 import time
@@ -107,7 +108,10 @@ def match_complaint(rows: list[dict], delivery: str, spoken: str) -> str | None:
     hit = [r for r in rows if r.get("customer") and r["customer"].lower() in low]
     if not hit:  # "Brennmoor" alone should still find "Brennmoor PET"
         hit = [r for r in rows if r.get("customer") and r["customer"].lower().split()[0] in low.split()]
-    hit.sort(key=lambda r: str(r.get("received_on") or ""), reverse=True)
+    # Prefer complaints whose text matches what was said ("yellow" -> "Yellowish colour"), then the newest.
+    said = {w[:5] for w in re.findall(r"[a-z]{4,}", low)}
+    hit.sort(key=lambda r: (len(said & {w[:5] for w in re.findall(r"[a-z]{4,}", (r.get("text") or "").lower())}),
+                            str(r.get("received_on") or "")), reverse=True)
     return hit[0]["code"] if hit else None
 
 

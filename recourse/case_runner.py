@@ -66,8 +66,9 @@ class CaseRunner:
         for cid in done[: max(0, len(self.cases) - MAX_CASES)]:
             del self.cases[cid]
 
-    async def resolve_complaint(self, *spoken: str) -> str:
-        """Map what a caller or Slack user said (complaint code, delivery number, customer name) to a complaint."""
+    async def resolve_complaint(self, *spoken: str, fallback: bool = True) -> str | None:
+        """Map what a caller or Slack user said (complaint code, delivery number, customer name) to a complaint.
+        Nothing recognised: the default complaint, or None when fallback is False (Slack then shows help)."""
         text = " ".join(x for x in spoken if x)
         flat = re.sub(r"[^A-Z0-9]", "", text.upper())
         if m := re.search(r"CP(\d{3,5})", flat):
@@ -79,7 +80,7 @@ class CaseRunner:
                 return found
         except Exception as exc:  # noqa: BLE001
             print(f"[graph] complaint lookup failed: {exc}")
-        return self.settings.default_complaint
+        return self.settings.default_complaint if fallback else None
 
     def approve(self, case_id: str, decision: str, by: str = "dashboard") -> bool:
         case = self.cases.get(case_id)

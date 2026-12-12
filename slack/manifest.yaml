@@ -1,0 +1,31 @@
+# Paste at https://api.slack.com/apps -> Create New App -> From an app manifest. See slack/SETUP.md.
+display_information:
+  name: Recourse
+  description: Investigates supply-chain failures, calls only the parties it cannot rule out, and asks you to approve the claim.
+  background_color: "#1d2b3a"
+features:
+  bot_user:
+    display_name: Recourse
+    always_online: true
+  slash_commands:
+    - command: /recourse
+      description: Investigate a complaint
+      usage_hint: CP-2602  |  yellow MEG from Brennmoor PET
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - chat:write
+      - chat:write.public
+      - commands
+      - channels:history
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+  interactivity:
+    is_enabled: true
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

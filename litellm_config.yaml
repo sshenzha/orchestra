@@ -1,0 +1,29 @@
+# LiteLLM gateway: one endpoint for every agent in Recourse.
+# Start:  ./scripts/start-litellm.sh   (serves http://localhost:4000)
+# Agents call it with LITELLM_MASTER_KEY; provider keys stay in .env.
+
+model_list:
+  # Default: reasoning, workflow planning, fault scoring, claim drafting
+  - model_name: orchestrator
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  # Cheaper workers: extraction, simulated parties, summaries
+  - model_name: worker
+    litellm_params:
+      model: anthropic/claude-sonnet-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: fast
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 120
+  num_retries: 2
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
