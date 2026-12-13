@@ -10,8 +10,8 @@ import re
 import secrets
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from .calls import mask
@@ -110,6 +110,20 @@ def _call(call_id: str, number: str):
 
 @app.get("/")
 async def index():
+    return FileResponse(STATIC / "app.html")
+
+
+@app.get("/icons/{name}")
+async def icon(name: str):
+    path = STATIC / "icons" / re.sub(r"[^a-z0-9_.-]", "", name)
+    if not path.is_file():
+        raise HTTPException(404, "no such icon")
+    return FileResponse(path)
+
+
+@app.get("/classic")
+async def classic():
+    """The previous dashboard, kept while the new one settles."""
     return FileResponse(STATIC / "index.html")
 
 
@@ -187,13 +201,375 @@ async def add_note(case_id: str, body: Note):
     return {"ok": True}
 
 
+class Ask(BaseModel):
+    question: str
+    history: list[dict] = []
+    by: str = "dashboard"
+
+
+REPLY_SCHEMA = {"type": "object", "properties": {
+    "answer": {"type": "string", "description": "A direct answer in one to three plain sentences, no em dashes."},
+    "points": {"type": "array", "items": {"type": "string"}, "description": "Up to five short supporting points, each one line. Cite evidence ids like [G2] when used."},
+    "actions": {"type": "array", "items": {"type": "object", "properties": {
+        "label": {"type": "string", "description": "Button text, under five words, e.g. Open CP-2602"},
+        "kind": {"type": "string", "enum": ["open_case", "open_inbox", "open_supplier"]},
+        "case_code": {"type": "string"}, "tab": {"type": "string", "enum": ["overview", "agent", "evidence", "comms", "workflow"]},
+        "supplier": {"type": "string", "description": "Exact supplier or party name"}}, "required": ["label", "kind"]},
+        "description": "Up to three next steps the user can click."}},
+    "required": ["answer"]}
+
+
+async def _agent_reply(system: str, history: list[dict], q: str) -> dict | None:
+    """A structured reply: a short answer, supporting points, and actions the dashboard turns into buttons."""
+    llm = state["runner"].llm
+    if not llm.available:
+        return None
+    convo = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in history[-8:] if m.get("role") in ("user", "assistant") and m.get("content"))
+    out = await llm.structured(system, (f"Earlier in this conversation:\n{convo}\n\n" if convo else "") + f"QUESTION: {q}", "reply", REPLY_SCHEMA, max_tokens=1200)
+    if not out or not out.get("answer"):
+        return None
+    ids = {}
+    for c in state["runner"].cases.values():
+        ids[c.complaint_code] = c.id
+    acts = []
+    for a in (out.get("actions") or [])[:3]:
+        if a.get("kind") == "open_case" and ids.get(a.get("case_code", "")):
+            acts.append({**a, "case_id": ids[a["case_code"]]})
+        elif a.get("kind") in ("open_inbox", "open_supplier"):
+            acts.append(a)
+    return {"answer": out["answer"], "points": [p for p in (out.get("points") or [])][:5], "actions": acts}
+
+
+def _case_record(case) -> str:
+    """The case's own log, condensed, as the only source the agent may answer from."""
+    keep = []
+    for ev in list(case.events.history):
+        k = ev["kind"]
+        if k == "turn":
+            continue
+        if k == "suspects":
+            for s in ev.get("suspects", []):
+                keep.append(f"SUSPECT {s.get('name')} ({s.get('role')}): decision={s.get('decision')}, prior={s.get('prior')}, reason={s.get('reason')}")
+                for e in s.get("evidence", []):
+                    keep.append(f"  EVIDENCE {e.get('id')}: {e.get('summary')}")
+            continue
+        if k == "scores":
+            for s in ev.get("scores", []):
+                keep.append(f"SCORE {s.get('party_name')}: share={s.get('share')}, confidence={s.get('confidence')}, evidence={s.get('evidence_ids')}, why={s.get('rationale')}")
+            continue
+        if k == "answer":
+            keep.append(f"ANSWER from {ev.get('party_name')} [{ev.get('question_id')}]: {ev.get('answer')}")
+            continue
+        if k == "claim_drafted":
+            c = ev.get("claim", {})
+            keep.append(f"CLAIM against {c.get('counterparty')}: EUR {c.get('amount_eur')}, basis={c.get('basis')}, deadline={c.get('deadline')}, cap={c.get('cap_eur')}, above cap={c.get('uncovered_eur')}")
+            continue
+        msg = ev.get("message") or ev.get("summary") or ev.get("detail") or ev.get("finding") or ""
+        keep.append(f"{k.upper()}: {msg}" + (f" ({ev.get('label')} {ev.get('code', '')})" if k == "trace_hop" else ""))
+    return "\n".join(keep)[-24000:]
+
+
+@app.post("/api/cases/{case_id}/ask")
+async def ask_case(case_id: str, body: Ask):
+    """Ask the agent about one case. It answers only from the case record and cites evidence ids."""
+    case = state["runner"].cases.get(case_id)
+    if not case:
+        raise HTTPException(404, "no such case")
+    q = body.question.strip()[:1000]
+    if not q:
+        raise HTTPException(422, "empty question")
+    return await _ask(case, q, body.history, body.by)
+
+
+async def _ask(case, q: str, history: list[dict], by: str) -> str:
+    llm = state["runner"].llm
+    system = ("You are Recourse, the agent that ran this case. Answer the user's question using only the case record below. "
+              "Be short and plain: two to five sentences, no em dashes. Cite evidence ids in brackets like [G2] when you use them. "
+              "If the record does not say, say so and suggest who to ask.\n\nCASE RECORD\n" + _case_record(case))
+    msgs = [m for m in history[-8:] if m.get("role") in ("user", "assistant") and m.get("content")]
+    reply = await _agent_reply(system + "\nThe case code is " + case.complaint_code + ".", msgs, q)
+    answer = reply["answer"] if reply else (await llm.text(system, msgs + [{"role": "user", "content": q}], max_tokens=800) if llm.available else None)
+    if reply:
+        case.events.emit("question_asked", by=by[:80], question=q, answer=answer, message=f"{by[:80]} asked: {q}")
+        return reply
+    if not answer:
+        answer = "The AI layer is not reachable right now. From the record: " + (next((e.get("message", "") for e in reversed(case.events.history) if e["kind"] == "decision_made"), "") or "the case is still running.")
+    case.events.emit("question_asked", by=by[:80], question=q, answer=answer, message=f"{by[:80]} asked: {q}")
+    return {"answer": answer, "points": [], "actions": []}
+
+
+def _graph_data():
+    """The part of the knowledge graph the agent has walked, across every case, with what each case decided."""
+    nodes, edges = {}, set()
+    def node(i, label, kind):
+        return nodes.setdefault(i, {"id": i, "label": label, "kind": kind, "cases": {}, "detail": ""})
+    for case in state["runner"].cases.values():
+        hist = list(case.events.history)
+        hops = [e for e in hist if e["kind"] == "trace_hop"]
+        finding = next((e.get("finding", "") for e in reversed(hist) if e["kind"] == "decision_made"), "")
+        category = next((e.get("label", "") for e in hist if e["kind"] == "classified"), "")
+        scores = next((e.get("scores", []) for e in reversed(hist) if e["kind"] == "scores"), [])
+        prev = None
+        for e in hops:
+            n = node(e.get("sid") or e.get("code"), f"{e.get('label')} {e.get('code') or ''}".strip(), e.get("label", "Record"))
+            n["detail"] = n["detail"] or e.get("detail", "")
+            n["cases"][case.complaint_code] = {"role": "on the path", "category": category, "finding": finding}
+            if prev: edges.add((prev, n["id"]))
+            prev = n["id"]
+        root = hops[0].get("sid") if hops else None
+        for e in hist:
+            if e["kind"] != "suspects":
+                continue
+            for s in e.get("suspects", []):
+                n = node(s["sid"], s["name"], s.get("role", "party"))
+                sc = next((x for x in scores if x.get("party_sid") == s["sid"]), None)
+                n["cases"][case.complaint_code] = {"role": s.get("decision"), "reason": s.get("reason"), "category": category, "finding": finding,
+                                                   "share": sc.get("share") if sc else None, "confidence": sc.get("confidence") if sc else None}
+                if root: edges.add((root, n["id"]))
+    return nodes, edges
+
+
+@app.get("/api/brain")
+async def brain():
+    nodes, edges = _graph_data()
+    return {"nodes": list(nodes.values()), "edges": [{"a": a, "b": b} for a, b in edges],
+            "graph": "live" if getattr(state["graph"], "live", False) else "fixture"}
+
+
+@app.post("/api/ask")
+async def ask_all(body: Ask):
+    """Ask the agent about all cases at once: what needs attention, patterns, who is at fault where."""
+    q = body.question.strip()[:1000]
+    if not q:
+        raise HTTPException(422, "empty question")
+    timeout = state["settings"].approval_timeout_s
+    rows = [case_facts(c, timeout) for c in reversed(state["runner"].cases.values())][:60]
+    brief = [{k: f.get(k) for k in ("id", "code", "title", "category", "status", "finding", "action", "lead", "claim", "approval", "decision", "cleared", "calls")} for f in rows]
+    llm = state["runner"].llm
+    system = ("You are Recourse, the agent that investigates supply-chain problems for this company. Answer using only the cases below. "
+              "Be short and plain: two to six sentences or a short list, no em dashes. Name cases by their code. Say what needs a person first when relevant.\n\nCASES\n"
+              + json.dumps(brief, default=str)[:24000])
+    msgs = [m for m in body.history[-8:] if m.get("role") in ("user", "assistant") and m.get("content")]
+    reply = await _agent_reply(system, msgs, q)
+    if reply:
+        return reply
+    answer = await llm.text(system, msgs + [{"role": "user", "content": q}], max_tokens=800) if llm.available else None
+    return {"points": [], "actions": [], "answer": answer or f"The AI layer is not reachable right now. There are {len(rows)} cases; {sum(1 for f in rows if f.get('approval') and not f.get('decision'))} need a person."}
+
+
+class Note(BaseModel):
+    scope: str = "all"
+    kind: str
+
+
+NOTE_ASK = {
+    "case_brief": "Where does this case stand, and what should the user do now? Answer in one or two sentences. Points: up to three key facts, citing evidence ids.",
+    "recommend": "A person must decide on the pending approval. Start the answer with 'Approve' or 'Reject' as your recommendation, then why, in one sentence. Points: up to three reasons citing evidence ids, including the main risk.",
+    "evidence": "Which proof is strongest and which is weakest for the decision? Answer in one sentence. Points: up to three, each naming one proof id and why it matters.",
+    "comms": "What did each party say on the calls? Answer in one sentence. Points: one per party, what they confirmed or refused.",
+    "trace": "Explain in plain words how you reached the decision, as an expert would to a busy manager. One sentence. Points: up to three turning points.",
+    "cases_all": "Summarise all cases for a manager: what needs a person first, and any pattern across suppliers or carriers. One or two sentences. Points: up to three.",
+    "jobs": "Looking at the cases, which job or workflow setting would you change, for example the confidence bar or the money limit, and why? One sentence. Points: up to three suggestions.",
+}
+_NOTES: dict = {}
+
+
+@app.post("/api/note")
+async def agent_note(body: Note):
+    """A short structured note from the agent for one page or tab. Cached until the case changes; never written to the case."""
+    q = NOTE_ASK.get(body.kind)
+    if not q:
+        raise HTTPException(422, "unknown note")
+    runner = state["runner"]
+    if body.scope != "all":
+        case = runner.cases.get(body.scope)
+        if not case:
+            raise HTTPException(404, "no such case")
+        key = (body.scope, body.kind, sum(1 for e in case.events.history if e["kind"] in ("scores", "approval_requested", "approval_decided", "claim", "call_ended")))
+        system = ("You are Recourse, the agent that ran this case. Use only the case record below. Plain words, no em dashes. "
+                  "Cite evidence ids in brackets like [G2].\n\nCASE RECORD\n" + _case_record(case) + "\nThe case code is " + case.complaint_code + ".")
+    else:
+        timeout = state["settings"].approval_timeout_s
+        rows = [case_facts(c, timeout) for c in reversed(runner.cases.values())][:60]
+        key = ("all", body.kind, len(rows), sum(1 for f in rows if f.get("decision")))
+        brief = [{k: f.get(k) for k in ("id", "code", "title", "category", "status", "finding", "action", "lead", "claim", "approval", "decision", "cleared")} for f in rows]
+        system = ("You are Recourse, the agent that investigates supply-chain problems for this company. Use only the cases below. "
+                  "Plain words, no em dashes. Name cases by their code.\n\nCASES\n" + json.dumps(brief, default=str)[:24000])
+    if key in _NOTES:
+        return _NOTES[key]
+    try:
+        reply = await asyncio.wait_for(_agent_reply(system, [], q), 40)
+    except Exception:
+        reply = None
+    if not reply:
+        return {"answer": "The AI layer is not reachable right now. Everything on this page comes from the record.", "points": [], "actions": [], "offline": True}
+    _NOTES[key] = reply
+    return reply
+
+
+class Insight(BaseModel):
+    id: str
+
+
+@app.post("/api/brain/insight")
+async def brain_insight(body: Insight):
+    """The agent's short analysis of one record in the knowledge graph, from every case it appears in."""
+    nodes, edges = _graph_data()
+    n = nodes.get(body.id)
+    if not n:
+        raise HTTPException(404, "not in the graph yet")
+    linked = [nodes[b if a == body.id else a]["label"] for a, b in edges if body.id in (a, b)]
+    facts = json.dumps({"record": n["label"], "kind": n["kind"], "detail": n["detail"], "cases": n["cases"], "connected_to": linked[:30]}, default=str)[:12000]
+    llm = state["runner"].llm
+    schema = {"type": "object", "properties": {
+        "summary": {"type": "string", "description": "One sentence: what this record is and why it matters."},
+        "involved": {"type": "array", "items": {"type": "string"}, "description": "Up to three short lines: the cases and links it is part of."},
+        "pattern": {"type": "string", "description": "One sentence on any pattern across cases, or that the data is too thin."},
+        "action": {"type": "string", "description": "One recommended next step, starting with a verb."},
+        "strength": {"type": "string", "enum": ["strong", "moderate", "thin"], "description": "How much evidence the analysis rests on."}},
+        "required": ["summary", "pattern", "action", "strength"]}
+    out = await llm.structured("You analyse one record in a company's supplier network for a quality or procurement manager. Use only the facts given. Plain short sentences, no em dashes.",
+                               facts, "analysis", schema, max_tokens=700) if llm.available else None
+    if out and out.get("summary"):
+        return {"analysis": out}
+    return {"analysis": {"summary": "The AI layer is not reachable right now.", "involved": [], "pattern": "", "action": "Use the facts on the left.", "strength": "thin"}}
+
+
+MCP_TOOLS = [
+    {"name": "list_cases", "description": "List Recourse cases, newest first, with status, finding, party at fault and confidence.",
+     "inputSchema": {"type": "object", "properties": {"status": {"type": "string", "enum": ["all", "needs_approval", "working", "filed", "rejected"], "description": "Filter by status"}}}},
+    {"name": "list_complaints", "description": "Search the complaints the agent can open a case for.",
+     "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "Words in the code, customer or problem"}}}},
+    {"name": "start_case", "description": "Start the agent on a complaint. It traces, narrows, calls the parties left, decides and asks a person when unsure.",
+     "inputSchema": {"type": "object", "properties": {"complaint": {"type": "string", "description": "Complaint code, e.g. CP-2602"}}, "required": ["complaint"]}},
+    {"name": "get_case", "description": "Get one case: finding, fault shares with confidence, claim, what is waiting for approval.",
+     "inputSchema": {"type": "object", "properties": {"case_id": {"type": "string"}}, "required": ["case_id"]}},
+    {"name": "ask_case", "description": "Ask the agent a question about a case. It answers only from the case record and cites the proof.",
+     "inputSchema": {"type": "object", "properties": {"case_id": {"type": "string"}, "question": {"type": "string"}}, "required": ["case_id", "question"]}},
+    {"name": "decide", "description": "Approve or reject what a case is waiting on. This files or blocks the claim; only call it when the user has decided.",
+     "inputSchema": {"type": "object", "properties": {"case_id": {"type": "string"}, "decision": {"type": "string", "enum": ["approve", "reject"]}, "note": {"type": "string"}}, "required": ["case_id", "decision"]}},
+]
+
+
+def _status_of(f: dict) -> str:
+    if f.get("error"): return "error"
+    if f.get("approval") and not f.get("decision"): return "needs_approval"
+    if f.get("decision") == "approve": return "filed"
+    if f.get("decision") == "reject": return "rejected"
+    return "working"
+
+
+async def _mcp_tool(name: str, args: dict, by: str = "MCP client"):
+    runner, timeout = state["runner"], state["settings"].approval_timeout_s
+    if name == "list_cases":
+        rows = [case_facts(c, timeout) for c in reversed(runner.cases.values())]
+        want = args.get("status") or "all"
+        return [{"case_id": f["id"], "code": f["code"], "title": f["title"], "status": _status_of(f), "finding": f["finding"], "lead": f["lead"],
+                 "claim_eur": (f["claim"] or {}).get("amount_eur")} for f in rows if want == "all" or _status_of(f) == want]
+    if name == "list_complaints":
+        rows = await asyncio.to_thread(state["graph"].complaints)
+        qy = (args.get("query") or "").lower()
+        return [r for r in rows if not qy or qy in json.dumps(r).lower()][:25]
+    if name == "start_case":
+        code = str(args.get("complaint", "")).strip().upper()
+        if not code: raise ValueError("complaint is required")
+        return {"case_id": runner.start(code, "mcp").id, "message": "Started. Call get_case to follow it."}
+    case = runner.cases.get(str(args.get("case_id", "")))
+    if not case: raise ValueError("no such case_id")
+    if name == "get_case":
+        f = case_facts(case, timeout)
+        scores = next((e.get("scores", []) for e in reversed(case.events.history) if e["kind"] == "scores"), [])
+        return {**{k: f[k] for k in ("id", "code", "title", "category", "finding", "action", "approval", "decision", "claim", "follow_ups", "attachments")},
+                "status": _status_of(f), "fault": [{k: s.get(k) for k in ("party_name", "share", "confidence", "rationale")} for s in scores]}
+    if name == "ask_case":
+        return await _ask(case, str(args.get("question", ""))[:1000], [], by)
+    if name == "decide":
+        if not case.decision or case.decision.done(): raise ValueError("nothing is waiting for approval on this case")
+        d = args.get("decision")
+        if d not in ("approve", "reject"): raise ValueError("decision must be approve or reject")
+        if (args.get("note") or "").strip(): case.events.emit("note_added", by=by, text=args["note"].strip()[:1000])
+        runner.approve(case.id, d, by)
+        return {"ok": True, "decision": d}
+    raise ValueError(f"unknown tool {name}")
+
+
+@app.post("/mcp", dependencies=[Depends(polyai_key)])
+async def mcp(request: Request):
+    """Recourse as an MCP server (Streamable HTTP, JSON responses): Claude, Cursor or any MCP client can use the agent."""
+    try:
+        msg = await request.json()
+    except Exception:
+        return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}, status_code=400)
+    async def one(m: dict):
+        mid, method, params = m.get("id"), m.get("method", ""), m.get("params") or {}
+        if mid is None:  # a notification, such as notifications/initialized
+            return None
+        ok = lambda result: {"jsonrpc": "2.0", "id": mid, "result": result}
+        if method == "initialize":
+            return ok({"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {"listChanged": False}},
+                       "serverInfo": {"name": "recourse", "version": "1.0.0"},
+                       "instructions": "Recourse investigates supply-chain problems: it traces a complaint through the knowledge graph, calls the parties it cannot rule out, scores fault with confidence and asks a person before filing a claim. Use list_cases and get_case to read, ask_case to question the agent, and decide only when the user has decided."})
+        if method == "ping":
+            return ok({})
+        if method == "tools/list":
+            return ok({"tools": MCP_TOOLS})
+        if method == "tools/call":
+            try:
+                out = await _mcp_tool(params.get("name", ""), params.get("arguments") or {})
+                return ok({"content": [{"type": "text", "text": json.dumps(out, default=str, indent=1)}], "isError": False})
+            except Exception as exc:  # noqa: BLE001
+                return ok({"content": [{"type": "text", "text": str(exc)}], "isError": True})
+        return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
+    if isinstance(msg, list):
+        out = [r for r in [await one(m) for m in msg] if r]
+        return JSONResponse(out) if out else Response(status_code=202)
+    r = await one(msg)
+    return JSONResponse(r) if r else Response(status_code=202)
+
+
+@app.get("/mcp")
+async def mcp_get():
+    return Response(status_code=405, headers={"Allow": "POST"})
+
+
+ATTACH = ROOT / "data" / "attachments"
+MAX_ATTACH = 10 * 1024 * 1024
+
+
+@app.post("/api/cases/{case_id}/attachments")
+async def add_attachment(case_id: str, request: Request, name: str, by: str = "dashboard"):
+    """A document an approver adds to a case (a lab report, the supplier's reply). Raw file in the body."""
+    case = state["runner"].cases.get(case_id)
+    if not case:
+        raise HTTPException(404, "no such case")
+    body = await request.body()
+    if not body or len(body) > MAX_ATTACH:
+        raise HTTPException(413, "file is empty or larger than 10 MB")
+    safe = re.sub(r"[^A-Za-z0-9._ -]", "_", name).strip()[:120] or "file"
+    folder = ATTACH / re.sub(r"[^A-Za-z0-9]", "", case_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / safe).write_bytes(body)
+    url = f"/api/cases/{case_id}/attachments/{safe}"
+    case.events.emit("attachment_added", by=by[:80], name=safe, size=len(body), url=url,
+                     message=f"{by[:80]} attached {safe}")
+    return {"ok": True, "url": url}
+
+
+@app.get("/api/cases/{case_id}/attachments/{name}")
+async def get_attachment(case_id: str, name: str):
+    path = ATTACH / re.sub(r"[^A-Za-z0-9]", "", case_id) / re.sub(r"[^A-Za-z0-9._ -]", "_", name)
+    if not path.is_file():
+        raise HTTPException(404, "no such attachment")
+    return FileResponse(path, filename=path.name)
+
+
 def case_facts(case, approval_timeout_s: float) -> dict:
     """Read a case's own event log into one row: what was found, what is waiting, and on whom."""
     f = {"id": case.id, "code": case.complaint_code, "trigger": case.trigger, "status": case.status,
          "started_at": None, "title": "", "category": "", "stage": "trace", "lead": None, "claim": None,
          "approval": None, "decision": None, "calls": 0, "cleared": 0, "tickets": [], "notices": 0,
          "notes": [], "closing": "", "error": "", "approval_timeout_s": approval_timeout_s,
-         "finding": "", "action": "", "follow_ups": []}
+         "finding": "", "action": "", "follow_ups": [], "attachments": []}
     customers = 0
     for ev in list(case.events.history):
         kind = ev["kind"]
@@ -237,6 +613,8 @@ def case_facts(case, approval_timeout_s: float) -> dict:
             f["finding"], f["action"] = ev.get("finding", ""), ev.get("action", "")
         elif kind == "note_added":
             f["notes"].append({"by": ev.get("by", ""), "text": ev.get("text", ""), "at": ev["at"]})
+        elif kind == "attachment_added":
+            f["attachments"].append({"name": ev.get("name", ""), "url": ev.get("url", ""), "by": ev.get("by", ""), "size": ev.get("size", 0)})
         elif kind == "approval_decided":
             f["decision"] = {"decision": ev.get("decision"), "by": ev.get("by"), "at": ev["at"]}
         elif kind == "case_closed":
