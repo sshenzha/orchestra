@@ -1112,6 +1112,34 @@
   .callcard:has(.st2.live) header b::before { background-color: var(--accent); animation: ring 1.4s ease-out infinite; }
   @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(46,107,255,.45); } 100% { box-shadow: 0 0 0 10px rgba(46,107,255,0); } }
   .pill-call { font-size: 12.5px; font-weight: 650; color: #1E40AF; background: #EEF3FF; padding: 5px 10px; border-radius: 999px; }
+
+  /* ===== Graph tab: clean three-row view ===== */
+  .gview section { margin-bottom: 26px; }
+  .gview h4 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 650 15px/1 var(--font); color: var(--text); }
+  .gview h4 span { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; display: inline-grid; place-items: center; font-size: 12.5px; }
+  .gsteps { display: flex; align-items: stretch; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .gs { flex: 1 1 0; min-width: 150px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; display: flex; flex-direction: column; gap: 4px; }
+  .gs .gn { width: 22px; height: 22px; border-radius: 50%; background: #18181B; color: #fff; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; }
+  .gs b { font-size: 14.5px; } .gs p { margin: 0; font-size: 12.5px; color: #6B6B76; line-height: 1.35; } .gs small { margin-top: auto; font-size: 11px; color: #A1A1AA; }
+  .gs.bad { border-color: #F3B4AE; background: #FFF7F6; } .gs.bad .gn { background: #B42318; } .gs.bad b { color: #B42318; }
+  .gs.src { border-color: #C9D8FF; background: #F5F8FF; } .gs.src .gn { background: var(--accent); }
+  .gf { font-style: normal; font-size: 11.5px; font-weight: 650; color: #B42318; }
+  .ga { align-self: center; color: #C4C4CC; font-size: 18px; }
+  .gspread { margin: 10px 0 0; font-size: 13.5px; color: #52525B; } .gspread b { color: var(--text); }
+  .gcols { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; }
+  .gcols h5 { margin: 0 0 8px; font: 650 12.5px/1 var(--font); color: #52525B; } .gcols h5 small { color: #A1A1AA; margin-left: 4px; }
+  .gp { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: 8px; }
+  .gp b { display: block; font-size: 14px; } .gp small { display: block; font-size: 12px; color: #8A8A94; margin-top: 2px; }
+  .gp span { display: block; font-size: 12.5px; color: #52525B; margin-top: 6px; }
+  .gp .gbar { height: 6px; border-radius: 999px; background: #EFEFEC; margin-top: 8px; overflow: hidden; } .gp .gbar i { display: block; height: 100%; background: #A1A1AA; }
+  .gp.hot { border-color: #C9D8FF; } .gp.hot .gbar i { background: var(--accent); }
+  .gp.out { background: #FAFAF9; } .gp.out b { color: #52525B; }
+  .gp.task { background: #FFF8EC; border-color: #F7DDAE; }
+  .gout { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; align-items: start; }
+  .gclaim { padding: 16px 18px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #2E6BFF, #1E3A8A); }
+  .gclaim small { font-size: 12.5px; opacity: .85; } .gclaim b { display: block; font: 700 28px/1.1 var(--display); margin: 4px 0; } .gclaim p { margin: 0; font-size: 12.5px; opacity: .9; }
+  .gdec { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; } .gdec small { color: #8A8A94; font-size: 12px; } .gdec p { margin: 4px 0 0; font-size: 14px; font-weight: 600; line-height: 1.45; }
+  @media (max-width: 1100px) { .gcols, .gout { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -2140,7 +2168,7 @@ setInterval(refresh, 2000);
   tog.innerHTML = ["overview:Overview", "evidence:Evidence", "calls:Calls", "agents:Agents", "logs:Logs", "flow:Steps", "graph:Graph"].map(x => { const [m, l] = x.split(":"); return `<button type="button" data-m="${m}">${l}</button>`; }).join("");
   const box = document.createElement("div"); box.id = "flow"; box.setAttribute("aria-live", "polite");
   const board = document.createElement("div"); board.id = "board"; canvas.append(box); V.append(board, tog);
-  const setMode = m => { mode = m; V.classList.toggle("mode-flow", m === "flow"); V.classList.toggle("mode-graph", m === "graph"); V.classList.toggle("mode-overview", ["overview", "evidence", "calls", "agents", "logs"].includes(m)); sched();
+  const setMode = m => { mode = m; V.classList.toggle("mode-flow", m === "flow"); V.classList.toggle("mode-graph", false); V.classList.toggle("mode-overview", ["overview", "evidence", "calls", "agents", "logs", "graph"].includes(m)); sched();
     tog.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); try { localStorage.setItem("recourse.view2", m); } catch (e) {} place(); };
   tog.addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b) setMode(b.dataset.m); });
   const place = () => { box.style.top = ((head ? head.offsetTop + head.offsetHeight : 0) + 18) + "px"; };
@@ -2301,6 +2329,25 @@ setInterval(refresh, 2000);
         add("Human approval", ar ? `Asked ${ar.approver}` : "Only when confidence is low or the amount is large", ad || ar, ad ? `${ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided in time"}${ad.decision === "timeout" ? "" : " by " + (/dashboard/i.test(ad.by) && ar ? ar.approver : ad.by)}` : ar ? "Waiting for a decision" : "Not needed yet", ad ? "done" : ar ? "hold" : "wait");
         add("Audit", "Writes every action back to the records", one("writeback"), one("writeback") ? one("writeback").message : "Waiting", one("writeback") ? "done" : "wait");
         html = `<div class="tabbody"><div class="tabhead"><h3>Agents</h3><p>The orchestrator runs one agent per job. Calls run in parallel; nothing is filed without a person when it matters.</p></div><ol class="agents">${stepsA.map(x => `<li class="${x.state}"><i></i><div class="ab"><div class="at"><b>${esc(x.name)}</b><span>${esc(x.role)}</span><time>${x.at ? rel(x.at) : ""}</time></div><p>${esc(x.out)}</p></div></li>`).join("")}</ol></div>`;
+      } else if (mode === "graph") {
+        const plain = {"Complaint": "Customer complaint", "Delivery": "Delivery", "Finished lot": "Finished product", "Intermediate lot": "Made from", "Raw ethylene lot": "Raw material", "Raw lot": "Raw material", "Supplier site": "Supplier plant", "Supplier": "Supplier"};
+        const what = {"Complaint": "What the customer reported", "Delivery": "How it reached them", "Finished lot": "The batch they received", "Intermediate lot": "What that batch was made from", "Raw ethylene lot": "The raw material used", "Raw lot": "The raw material used", "Supplier site": "Where the raw material was made", "Supplier": "Who sold it to us"};
+        const scoreOf = sid => sc ? sc.scores.find(x => x.party_sid === sid) : null;
+        const sus2 = sus ? sus.suspects : [];
+        const called = sus2.filter(x => /contact|contain/.test(x.decision)), out = sus2.filter(x => x.decision === "cleared"), task = sus2.filter(x => x.decision === "ticket");
+        const pc = x => { const s2 = scoreOf(x.sid); const sh = s2 ? Math.round(s2.share * 100) : Math.round((x.prior || 0) * 100); const cf = s2 ? Number(s2.confidence).toFixed(2) : "";
+          return `<div class="gp ${sh >= 50 ? "hot" : ""}"><b>${esc(x.name)}</b><small>${esc(x.role)}${x.decision === "contain" ? " · containment call" : x.decision === "contact" ? " · call for cause" : ""}</small><div class="gbar"><i style="width:${sh}%"></i></div><span>${sh}% at fault${cf ? ` · confidence ${cf}` : ""}</span></div>`; };
+        const steps = hops.map((h, i) => { const bad = /raw/i.test(h.label); const src = i === hops.length - 1;
+          return `<div class="gs ${bad ? "bad" : ""} ${src ? "src" : ""}"><span class="gn">${i + 1}</span><b>${esc(plain[h.label] || h.label)}</b><p>${esc(what[h.label] || "")}</p>${bad ? '<em class="gf">Failed the quality test</em>' : ""}<small>${esc(h.code)}</small></div>`; }).join('<span class="ga">›</span>');
+        const rad2 = rad ? (rad.stats || []) : [];
+        const spread = rad2.length ? `<p class="gspread">How far it spread: ${rad2.filter(x => /customers|countries|finished|invoiced/i.test(x.label)).map(x => `<b>${esc(x.value)}</b> ${esc(x.label)}`).join(" · ")}</p>` : "";
+        html = `<div class="tabbody gview"><section><h4><span>1</span>How it was traced</h4><div class="gsteps">${steps || '<p class="empty2">Tracing…</p>'}</div>${spread}</section>
+          <section><h4><span>2</span>Who could have caused it</h4><div class="gcols">
+            <div><h5>Called <small>${called.length}</small></h5>${called.map(pc).join("") || '<p class="empty2">No calls yet.</p>'}</div>
+            <div><h5>Ruled out from the records <small>${out.length}${cleared > out.length ? ` (+${cleared - out.length} not shown)` : ""}</small></h5>${out.map(x => `<div class="gp out"><b>${esc(x.name)}</b><small>${esc(x.role)} · no call needed</small></div>`).join("") || '<p class="empty2">None yet.</p>'}</div>
+            <div><h5>Internal task <small>${task.length}</small></h5>${task.map(x => `<div class="gp task"><b>${esc(x.name)}</b><small>work item for our team, not a call</small><span>${Math.round((scoreOf(x.sid) || {share: x.prior || 0}).share * 100)}% share</span></div>`).join("") || '<p class="empty2">None.</p>'}</div>
+          </div></section>
+          <section><h4><span>3</span>Outcome</h4><div class="gout">${cl ? `<div class="gclaim"><small>Claim against ${esc(cl.claim.counterparty)}</small><b>${esc(eur(cl.claim.amount_eur))}</b><p>Reply by ${esc(cl.claim.deadline)} · ${esc(cl.claim.basis)}</p></div>` : '<p class="empty2">No claim yet.</p>'}${dec ? `<div class="gdec"><small>Finding</small><p>${esc(dec.finding)}</p></div>` : ""}</div></section></div>`;
       } else if (mode === "logs") {
         const lab = {case_started: "Case", trace_source: "Records", classified: "Workflow", trace_hop: "Trace", radius: "Spread", suspects: "Narrow", call_started: "Call", turn: "Talk", answer: "Answer", call_ended: "Call", scores: "Score", claim_drafted: "Claim", notices_drafted: "Notices", follow_ups: "Tasks", decision_made: "Decision", writeback: "Audit", approval_requested: "Approval", approval_decided: "Approval", case_closed: "Closed"};
         const txt = e => e.message || (e.kind === "trace_hop" ? `${e.label} ${e.code}` : e.kind === "turn" ? `${e.speaker === "agent" ? "Agent" : e.party_name || e.party}: ${e.text}` : e.kind === "answer" ? `${e.party_name}, ${String(e.question_id).replace(/_/g, " ")}: ${e.answer}` : e.kind === "call_started" ? `Calling ${e.party_name}` : e.kind === "call_ended" ? `${e.party_name}: ${e.status}` : e.kind === "scores" ? e.scores.map(x => `${x.party_name} ${Math.round(x.share * 100)}%`).join(", ") : e.kind === "claim_drafted" ? `${eur(e.claim.amount_eur)} against ${e.claim.counterparty}` : e.kind === "approval_decided" ? `${e.decision} by ${e.by}` : e.kind === "radius" ? (e.stats || []).map(x => `${x.value} ${x.label}`).join(", ") : e.label || e.kind);
