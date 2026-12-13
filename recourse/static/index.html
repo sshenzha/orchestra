@@ -1140,6 +1140,23 @@
   .gclaim small { font-size: 12.5px; opacity: .85; } .gclaim b { display: block; font: 700 28px/1.1 var(--display); margin: 4px 0; } .gclaim p { margin: 0; font-size: 12.5px; opacity: .9; }
   .gdec { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; } .gdec small { color: #8A8A94; font-size: 12px; } .gdec p { margin: 4px 0 0; font-size: 14px; font-weight: 600; line-height: 1.45; }
   @media (max-width: 1100px) { .gcols, .gout { grid-template-columns: 1fr; } }
+
+  /* ===== Workflow diagram ===== */
+  svg.wf { width: 100%; height: auto; display: block; margin-top: 6px; }
+  svg.wf .e { fill: none; stroke: #D4D4D8; stroke-width: 2; } svg.wf .e.on { stroke: #A1A1AA; } svg.wf .e.live { stroke: var(--accent); stroke-dasharray: 6 6; animation: dash 1s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -12; } }
+  svg.wf .n rect { fill: #fff; stroke: #E4E4E0; stroke-width: 1.5; }
+  svg.wf .n circle { fill: #D4D4D8; }
+  svg.wf .n .t { font: 650 15px var(--font); fill: #18181B; } svg.wf .n .s { font: 500 12.5px var(--font); fill: #6B6B76; }
+  svg.wf .n.done rect { stroke: #BFE5CC; fill: #F6FCF8; } svg.wf .n.done circle { fill: #16A34A; }
+  svg.wf .n.live rect { stroke: var(--accent); fill: #F5F8FF; } svg.wf .n.live circle { fill: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+  svg.wf .n.wait rect { stroke: #F5B54A; fill: #FFF8EC; stroke-width: 2; } svg.wf .n.wait circle { fill: #F59E0B; animation: pulse 1.2s ease-in-out infinite; }
+  svg.wf .n.muted rect { fill: #FAFAF9; stroke-dasharray: 4 4; } svg.wf .n.muted .t { fill: #6B6B76; }
+  svg.wf .n.todo { opacity: .55; }
+  svg.wf .lane { font: 650 12px var(--font); fill: var(--accent); letter-spacing: .04em; text-transform: uppercase; }
+  .wflegend { display: flex; gap: 16px; margin-top: 10px; font-size: 12.5px; color: #6B6B76; }
+  .wflegend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .lg-done::before { background: #16A34A; } .lg-live::before { background: var(--accent); } .lg-wait::before { background: #F59E0B; } .lg-muted::before { background: #D4D4D8; }
 </style>
 </head>
 <body>
@@ -2165,10 +2182,10 @@ setInterval(refresh, 2000);
   const eur = n => "EUR " + Number(n || 0).toLocaleString("en-GB", {maximumFractionDigits: 0});
   let mode = "overview"; try { mode = localStorage.getItem("recourse.view2") || "overview"; } catch (e) {}
   const tog = document.createElement("div"); tog.className = "viewtog"; tog.setAttribute("role", "group"); tog.setAttribute("aria-label", "Case view");
-  tog.innerHTML = ["overview:Overview", "evidence:Evidence", "calls:Calls", "agents:Agents", "logs:Logs", "flow:Steps", "graph:Graph"].map(x => { const [m, l] = x.split(":"); return `<button type="button" data-m="${m}">${l}</button>`; }).join("");
+  tog.innerHTML = ["overview:Overview", "flow:Steps", "graph:Workflow", "evidence:Evidence", "calls:Calls", "agents:Agents", "logs:Logs"].map(x => { const [m, l] = x.split(":"); return `<button type="button" data-m="${m}">${l}</button>`; }).join("");
   const box = document.createElement("div"); box.id = "flow"; box.setAttribute("aria-live", "polite");
   const board = document.createElement("div"); board.id = "board"; canvas.append(box); V.append(board, tog);
-  const setMode = m => { mode = m; V.classList.toggle("mode-flow", m === "flow"); V.classList.toggle("mode-graph", false); V.classList.toggle("mode-overview", ["overview", "evidence", "calls", "agents", "logs", "graph"].includes(m)); sched();
+  const setMode = m => { mode = m; V.classList.toggle("mode-flow", false); V.classList.toggle("mode-graph", false); V.classList.toggle("mode-overview", ["overview", "evidence", "calls", "agents", "logs", "graph", "flow"].includes(m)); sched();
     tog.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m))); try { localStorage.setItem("recourse.view2", m); } catch (e) {} place(); };
   tog.addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b) setMode(b.dataset.m); });
   const place = () => { box.style.top = ((head ? head.offsetTop + head.offsetHeight : 0) + 18) + "px"; };
@@ -2329,7 +2346,7 @@ setInterval(refresh, 2000);
         add("Human approval", ar ? `Asked ${ar.approver}` : "Only when confidence is low or the amount is large", ad || ar, ad ? `${ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided in time"}${ad.decision === "timeout" ? "" : " by " + (/dashboard/i.test(ad.by) && ar ? ar.approver : ad.by)}` : ar ? "Waiting for a decision" : "Not needed yet", ad ? "done" : ar ? "hold" : "wait");
         add("Audit", "Writes every action back to the records", one("writeback"), one("writeback") ? one("writeback").message : "Waiting", one("writeback") ? "done" : "wait");
         html = `<div class="tabbody"><div class="tabhead"><h3>Agents</h3><p>The orchestrator runs one agent per job. Calls run in parallel; nothing is filed without a person when it matters.</p></div><ol class="agents">${stepsA.map(x => `<li class="${x.state}"><i></i><div class="ab"><div class="at"><b>${esc(x.name)}</b><span>${esc(x.role)}</span><time>${x.at ? rel(x.at) : ""}</time></div><p>${esc(x.out)}</p></div></li>`).join("")}</ol></div>`;
-      } else if (mode === "graph") {
+      } else if (mode === "flow") {
         const plain = {"Complaint": "Customer complaint", "Delivery": "Delivery", "Finished lot": "Finished product", "Intermediate lot": "Made from", "Raw ethylene lot": "Raw material", "Raw lot": "Raw material", "Supplier site": "Supplier plant", "Supplier": "Supplier"};
         const what = {"Complaint": "What the customer reported", "Delivery": "How it reached them", "Finished lot": "The batch they received", "Intermediate lot": "What that batch was made from", "Raw ethylene lot": "The raw material used", "Raw lot": "The raw material used", "Supplier site": "Where the raw material was made", "Supplier": "Who sold it to us"};
         const scoreOf = sid => sc ? sc.scores.find(x => x.party_sid === sid) : null;
@@ -2348,6 +2365,41 @@ setInterval(refresh, 2000);
             <div><h5>Internal task <small>${task.length}</small></h5>${task.map(x => `<div class="gp task"><b>${esc(x.name)}</b><small>work item for our team, not a call</small><span>${Math.round((scoreOf(x.sid) || {share: x.prior || 0}).share * 100)}% share</span></div>`).join("") || '<p class="empty2">None.</p>'}</div>
           </div></section>
           <section><h4><span>3</span>Outcome</h4><div class="gout">${cl ? `<div class="gclaim"><small>Claim against ${esc(cl.claim.counterparty)}</small><b>${esc(eur(cl.claim.amount_eur))}</b><p>Reply by ${esc(cl.claim.deadline)} · ${esc(cl.claim.basis)}</p></div>` : '<p class="empty2">No claim yet.</p>'}${dec ? `<div class="gdec"><small>Finding</small><p>${esc(dec.finding)}</p></div>` : ""}</div></section></div>`;
+      } else if (mode === "graph") {
+        const st = (has, live, wait) => wait ? "wait" : live ? "live" : has ? "done" : "todo";
+        const sus3 = sus ? sus.suspects : [], calledP = sus3.filter(x => /contact|contain/.test(x.decision));
+        const top = sc ? [...sc.scores].sort((a, b) => b.share - a.share)[0] : null;
+        const lowc = sc ? sc.scores.filter(x => x.share > 0 && x.confidence < 0.85).length : 0;
+        const N = [];
+        const node = (id, x, y, title, sub, state, w = 170, h = 74) => N.push({id, x, y, w, h, title, sub, state});
+        node("in", 20, 233, "Complaint in", started ? (started.message || "").replace(/^.*?received via /i, "via ").slice(0, 26) || "Received" : "Waiting", st(!!started));
+        node("orc", 215, 233, "Orchestrator", cls ? `Workflow: ${cls.label}` : "Picking the workflow", st(!!cls, !!started && !cls));
+        node("tr", 410, 233, "Trace records", hops.length ? `${hops.length} steps to the source` : "Tracing", st(!!sus, hops.length && !sus));
+        node("nr", 605, 233, "Narrow suspects", sus ? `${calledP.length} to call · ${cleared} ruled out` : "Waiting", st(!!sus));
+        const cy0 = 233 - (Math.max(calledP.length, 1) - 1) * 46;
+        calledP.forEach((x, i) => { const e = ce.find(c => c.party === x.sid), s0 = cs.find(c => c.party === x.sid);
+          node("c" + i, 820, cy0 + i * 92, "Call · " + x.name, e ? `${ans.filter(a => a.party === x.sid).length} answers` : s0 ? "On the call" : "Queued", st(!!e, !!s0 && !e), 190, 74); });
+        node("out", 605, 400, "Ruled out", `${cleared} parties, no call`, sus ? "muted" : "todo", 170, 64);
+        const tk = sus3.filter(x => x.decision === "ticket");
+        if (tk.length) node("tk", 605, 66, "Internal task", tk[0].name.slice(0, 24), sus ? "muted" : "todo", 170, 64);
+        node("sc", 1045, 233, "Score fault", top ? `${top.party_name.slice(0, 16)} ${Math.round(top.share * 100)}% · ${Number(top.confidence).toFixed(2)}` : "Waiting", st(!!sc));
+        node("gt", 1240, 140, "Human gate", ad ? (ad.decision === "approve" ? "Approved" : ad.decision === "reject" ? "Rejected" : "Not decided") : ar ? `Waiting: ${ar.approver}` : (lowc ? `${lowc} below 0.85` : "Not needed yet"), st(!!ad, false, !!ar && !ad));
+        node("cl", 1240, 260, "Claim", cl ? `${eur(cl.claim.amount_eur)}` : "Waiting", st(!!cl && !!ad, false, !!cl && !ad));
+        node("au", 1240, 380, "Audit", one("writeback") ? "Written" : "Waiting", st(!!one("writeback")));
+        const byId = Object.fromEntries(N.map(n => [n.id, n]));
+        const E = [["in", "orc"], ["orc", "tr"], ["tr", "nr"], ["nr", "out"], ...(tk.length ? [["nr", "tk"]] : []), ...calledP.map((_, i) => ["nr", "c" + i]), ...calledP.map((_, i) => ["c" + i, "sc"]), ["sc", "gt"], ["gt", "cl"], ["cl", "au"]];
+        const path = (a, b) => { const A = byId[a], B = byId[b]; if (!A || !B) return "";
+          if (Math.abs(A.x - B.x) < 5) { const x = A.x + A.w / 2; const y1 = A.y > B.y ? A.y : A.y + A.h, y2 = A.y > B.y ? B.y + B.h : B.y; return `M${x},${y1} L${x},${y2}`; }
+          const x1 = A.x + A.w, y1 = A.y + A.h / 2, x2 = B.x, y2 = B.y + B.h / 2, mx = (x1 + x2) / 2; return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2 - 4},${y2}`; };
+        const wrap = (t2, n) => { const w = String(t2).split(" "), L = [""]; w.forEach(x => { if ((L[L.length - 1] + " " + x).trim().length > n) L.push(x); else L[L.length - 1] = (L[L.length - 1] + " " + x).trim(); }); return L.slice(0, 2); };
+        const svg = `<svg class="wf" viewBox="0 0 1430 500" role="img" aria-label="Workflow diagram of how the agent handled this case">
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A1A1AA"/></marker></defs>
+          ${E.map(([a, b]) => { const tgt = byId[b]; const cls2 = tgt && tgt.state === "live" ? "e live" : tgt && (tgt.state === "done" || tgt.state === "wait") ? "e on" : "e"; return `<path class="${cls2}" d="${path(a, b)}" marker-end="url(#ah)"/>`; }).join("")}
+          ${N.map(n => `<g class="n ${n.state}" transform="translate(${n.x},${n.y})"><rect width="${n.w}" height="${n.h}" rx="14"/><circle cx="18" cy="20" r="6"/>
+            <text class="t" x="32" y="25">${esc(n.title.length > 22 ? n.title.slice(0, 21) + "…" : n.title)}</text>${wrap(n.sub, n.w > 180 ? 26 : 23).map((l, i) => `<text class="s" x="14" y="${48 + i * 16}">${esc(l)}</text>`).join("")}</g>`).join("")}
+          <text class="lane" x="820" y="${cy0 - 18}">In parallel</text></svg>`;
+        html = `<div class="tabbody"><div class="tabhead"><h3>Workflow</h3><p>How the agent ran this case, end to end. Green is done, blue is live, amber is waiting for a person.</p></div>${svg}
+          <div class="wflegend"><span class="lg-done">Done</span><span class="lg-live">Live</span><span class="lg-wait">Waiting for a person</span><span class="lg-muted">Not needed</span></div></div>`;
       } else if (mode === "logs") {
         const lab = {case_started: "Case", trace_source: "Records", classified: "Workflow", trace_hop: "Trace", radius: "Spread", suspects: "Narrow", call_started: "Call", turn: "Talk", answer: "Answer", call_ended: "Call", scores: "Score", claim_drafted: "Claim", notices_drafted: "Notices", follow_ups: "Tasks", decision_made: "Decision", writeback: "Audit", approval_requested: "Approval", approval_decided: "Approval", case_closed: "Closed"};
         const txt = e => e.message || (e.kind === "trace_hop" ? `${e.label} ${e.code}` : e.kind === "turn" ? `${e.speaker === "agent" ? "Agent" : e.party_name || e.party}: ${e.text}` : e.kind === "answer" ? `${e.party_name}, ${String(e.question_id).replace(/_/g, " ")}: ${e.answer}` : e.kind === "call_started" ? `Calling ${e.party_name}` : e.kind === "call_ended" ? `${e.party_name}: ${e.status}` : e.kind === "scores" ? e.scores.map(x => `${x.party_name} ${Math.round(x.share * 100)}%`).join(", ") : e.kind === "claim_drafted" ? `${eur(e.claim.amount_eur)} against ${e.claim.counterparty}` : e.kind === "approval_decided" ? `${e.decision} by ${e.by}` : e.kind === "radius" ? (e.stats || []).map(x => `${x.value} ${x.label}`).join(", ") : e.label || e.kind);
